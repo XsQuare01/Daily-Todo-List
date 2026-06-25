@@ -23,7 +23,11 @@ interface AppProps {
 }
 
 export default function App({ mode = 'popup' }: AppProps) {
-  const [activeFilter, setActiveFilter] = useState<FilterType>('today')
+  const [activeFilter, setActiveFilter] = useState<FilterType>(() =>
+    mode === 'desktop'
+      ? ((localStorage.getItem('desktopFilter') as FilterType) ?? 'today')
+      : 'today'
+  )
   const [selectedDate, setSelectedDate] = useState(getKSTToday)
   const [activeTag, setActiveTag] = useState<string | null>(null)
   const [focusedTodoId, setFocusedTodoId] = useState<string | null>(null)
@@ -34,12 +38,6 @@ export default function App({ mode = 'popup' }: AppProps) {
     () => (localStorage.getItem('sortType') as SortType) ?? 'manual'
   )
   const isDesktop = mode === 'desktop'
-
-  useEffect(() => {
-    if (isDesktop && activeFilter !== 'all' && activeFilter !== 'important') {
-      setActiveFilter('all')
-    }
-  }, [isDesktop, activeFilter])
 
   const {
     todos,
@@ -117,6 +115,10 @@ export default function App({ mode = 'popup' }: AppProps) {
     localStorage.setItem('sortType', sortType)
   }, [sortType])
 
+  useEffect(() => {
+    if (isDesktop) localStorage.setItem('desktopFilter', activeFilter)
+  }, [isDesktop, activeFilter])
+
   // Focus add input when main process sends app:focus-add (Ctrl+Shift+N)
   const [focusAddSignal, setFocusAddSignal] = useState(0)
   useEffect(() => {
@@ -147,6 +149,7 @@ export default function App({ mode = 'popup' }: AppProps) {
     () => ({
       pending: todos.filter((t) => !t.completed).length,
       important: todos.filter((t) => t.important && !t.completed).length,
+      completed: todos.filter((t) => t.completed).length,
     }),
     [todos]
   )
