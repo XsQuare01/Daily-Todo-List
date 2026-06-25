@@ -9,6 +9,11 @@ export interface ViewParams {
   searchQuery: string
 }
 
+export interface TodoGroups {
+  important: Todo[]
+  general: Todo[]
+}
+
 export function selectTodos(todos: Todo[], params: ViewParams, sort: SortType): Todo[] {
   const { filter, selectedDate, activeTag, searchQuery } = params
   let filtered: Todo[]
@@ -44,6 +49,16 @@ export function selectTodos(todos: Todo[], params: ViewParams, sort: SortType): 
     }
   }
   return sortTodos(filtered, sort)
+}
+
+export function groupImportant(todos: Todo[]): TodoGroups {
+  const important: Todo[] = []
+  const general: Todo[] = []
+  for (const t of todos) {
+    if (t.important && !t.completed) important.push(t)
+    else general.push(t)
+  }
+  return { important, general }
 }
 
 export const FILTERS: {
