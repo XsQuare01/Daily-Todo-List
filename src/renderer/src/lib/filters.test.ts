@@ -4,11 +4,10 @@ import type { Todo } from '../types/todo'
 
 function todo(p: Partial<Todo> & { id: string }): Todo {
   return {
-    id: p.id,
-    title: p.title ?? p.id,
-    completed: p.completed ?? false,
-    important: p.important ?? false,
-    createdAt: p.createdAt ?? '2026-06-25',
+    title: p.id,
+    completed: false,
+    important: false,
+    createdAt: '2026-06-25',
     ...p,
   }
 }
