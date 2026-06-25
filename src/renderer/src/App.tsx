@@ -181,14 +181,18 @@ export default function App({ mode = 'popup' }: AppProps) {
     }
   }, [focusedTodoId, todos])
 
-  useEffect(() => {
-    setSelectedTodoIds((current) => current.filter((id) => pendingTodos.some((todo) => todo.id === id)))
-  }, [pendingTodos])
-
   const popupTodos = useMemo(
     () => selectTodos(todos, { filter: activeFilter, selectedDate, activeTag, searchQuery }, sortType),
     [todos, activeFilter, selectedDate, activeTag, searchQuery, sortType]
   )
+
+  useEffect(() => {
+    setSelectedTodoIds((current) => current.filter((id) => popupTodos.some((todo) => todo.id === id)))
+  }, [popupTodos])
+
+  useEffect(() => {
+    setSelectedTodoIds([])
+  }, [activeFilter, selectedDate, activeTag, searchQuery])
 
   const filtersNav = (
     <>
