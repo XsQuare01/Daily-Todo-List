@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import App from './App'
 
 const mockGetTodos = vi.fn()
@@ -28,6 +29,14 @@ beforeEach(() => {
       onFocusAdd: mockOnFocusAdd,
     },
     writable: true,
+  })
+})
+
+describe('App popup mode', () => {
+  it('팝업 도움말 버튼이 단축키를 보여준다', async () => {
+    render(<App mode="popup" />)
+    await userEvent.click(screen.getByRole('button', { name: '도움말' }))
+    expect(screen.getByText('Ctrl+Shift+N')).toBeInTheDocument()
   })
 })
 

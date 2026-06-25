@@ -5,10 +5,12 @@ import {
   ChevronRight,
   Search,
   ArrowUpDown,
+  CircleHelp,
 } from 'lucide-react'
 import { TodoList } from './components/TodoList'
 import { AddTodoInput } from './components/AddTodoInput'
 import { DesktopView } from './components/DesktopView'
+import { HelpPanel } from './components/HelpPanel'
 import { useTodos } from './hooks/useTodos'
 import { FILTERS, selectTodos } from './lib/filters'
 import { sortTodos, SORT_LABELS, SORT_CYCLE } from './lib/sort'
@@ -35,6 +37,7 @@ export default function App({ mode = 'popup' }: AppProps) {
   const [selectedTodoIds, setSelectedTodoIds] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [showSearch, setShowSearch] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [sortType, setSortType] = useState<SortType>(
     () => (localStorage.getItem('sortType') as SortType) ?? 'manual'
   )
@@ -383,7 +386,7 @@ export default function App({ mode = 'popup' }: AppProps) {
   }
 
   return (
-    <div className="grain w-full h-full flex flex-col overflow-hidden bg-[#0a0a0f] border border-white/[0.06] shadow-[0_8px_48px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.04)] select-none font-sans">
+    <div className="relative grain w-full h-full flex flex-col overflow-hidden bg-[#0a0a0f] border border-white/[0.06] shadow-[0_8px_48px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.04)] select-none font-sans">
       <div className="h-[1px] shrink-0 bg-gradient-to-r from-transparent via-teal-500/40 to-transparent" />
       <div style={drag} className="flex items-center gap-2 px-4 py-3 bg-white/[0.02] border-b border-white/[0.04] shrink-0">
         <div className="flex-1 min-w-0">
@@ -423,6 +426,14 @@ export default function App({ mode = 'popup' }: AppProps) {
         </button>
         <button
           style={noDrag}
+          onClick={() => setHelpOpen(true)}
+          aria-label="도움말"
+          className="relative size-6 flex items-center justify-center rounded-md text-zinc-600 hover:text-zinc-300 hover:bg-white/[0.04] active:scale-[0.96] after:absolute after:content-[''] after:-inset-2"
+        >
+          <CircleHelp size={12} />
+        </button>
+        <button
+          style={noDrag}
           onClick={() => window.api.hideWindow()}
           aria-label="닫기"
           className="relative size-6 flex items-center justify-center rounded-md text-zinc-600 hover:text-red-400 hover:bg-white/[0.04] active:scale-[0.96] after:absolute after:content-[''] after:-inset-2"
@@ -449,6 +460,7 @@ export default function App({ mode = 'popup' }: AppProps) {
       {tagSelector}
       {todoList}
       {addInput}
+      <HelpPanel open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   )
 }
