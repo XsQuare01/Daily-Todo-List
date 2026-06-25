@@ -9,7 +9,7 @@ import {
 import { TodoList } from './components/TodoList'
 import { AddTodoInput } from './components/AddTodoInput'
 import { useTodos } from './hooks/useTodos'
-import { FILTERS } from './lib/filters'
+import { FILTERS, selectTodos } from './lib/filters'
 import { sortTodos, SORT_LABELS, SORT_CYCLE } from './lib/sort'
 import { formatDate, getKSTToday, offsetDate } from './lib/date'
 import { cn } from './lib/utils'
@@ -185,41 +185,10 @@ export default function App({ mode = 'popup' }: AppProps) {
     setSelectedTodoIds((current) => current.filter((id) => pendingTodos.some((todo) => todo.id === id)))
   }, [pendingTodos])
 
-  const popupTodos = useMemo(() => {
-    let filtered: typeof todos
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase()
-      filtered = todos.filter(
-        (t) =>
-          t.title.toLowerCase().includes(q) ||
-          t.description?.toLowerCase().includes(q) ||
-          t.tags?.some((tag) => tag.toLowerCase().includes(q))
-      )
-    } else {
-      switch (activeFilter) {
-        case 'today':
-          filtered = todos.filter((t) => t.createdAt === selectedDate)
-          break
-        case 'all':
-          filtered = todos.filter((t) => !t.completed)
-          break
-        case 'important':
-          filtered = todos.filter((t) => t.important && !t.completed)
-          break
-        case 'completed':
-          filtered = todos.filter((t) => t.completed)
-          break
-        case 'tag':
-          filtered = activeTag
-            ? todos.filter((t) => !t.completed && t.tags?.includes(activeTag))
-            : todos.filter((t) => !t.completed)
-          break
-        default:
-          filtered = todos
-      }
-    }
-    return sortTodos(filtered, sortType)
-  }, [todos, activeFilter, selectedDate, activeTag, searchQuery, sortType])
+  const popupTodos = useMemo(
+    () => selectTodos(todos, { filter: activeFilter, selectedDate, activeTag, searchQuery }, sortType),
+    [todos, activeFilter, selectedDate, activeTag, searchQuery, sortType]
+  )
 
   const filtersNav = (
     <>
