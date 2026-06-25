@@ -17,6 +17,8 @@ beforeEach(() => {
   mockGetTodos.mockResolvedValue(
     JSON.stringify([
       { id: '1', title: '작업 A', completed: false, important: false, createdAt: '2026-04-18' },
+      { id: '2', title: '작업 B', completed: false, important: false, createdAt: '2026-04-18' },
+      { id: '3', title: '작업 C', completed: false, important: false, createdAt: '2026-04-18' },
     ])
   )
   mockSaveTodos.mockResolvedValue(undefined)
@@ -44,6 +46,14 @@ describe('WidgetView', () => {
 
     expect(await screen.findByText('작업 A')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('빠른 추가... (#태그)')).not.toBeInTheDocument()
+  })
+
+  it('renders every pending todo for today, not just the first one', async () => {
+    render(<WidgetView />)
+
+    expect(await screen.findByText('작업 A')).toBeInTheDocument()
+    expect(screen.getByText('작업 B')).toBeInTheDocument()
+    expect(screen.getByText('작업 C')).toBeInTheDocument()
   })
 
   it('opens the desktop app when the header button is clicked', async () => {
