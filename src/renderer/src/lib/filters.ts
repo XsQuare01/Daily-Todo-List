@@ -1,5 +1,50 @@
 import { Archive, Calendar, List, Star, Tag as TagIcon } from 'lucide-react'
-import type { FilterType } from '../types/todo'
+import type { FilterType, SortType, Todo } from '../types/todo'
+import { sortTodos } from './sort'
+
+export interface ViewParams {
+  filter: FilterType
+  selectedDate: string
+  activeTag: string | null
+  searchQuery: string
+}
+
+export function selectTodos(todos: Todo[], params: ViewParams, sort: SortType): Todo[] {
+  const { filter, selectedDate, activeTag, searchQuery } = params
+  let filtered: Todo[]
+  if (searchQuery.trim()) {
+    const q = searchQuery.toLowerCase()
+    filtered = todos.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        t.description?.toLowerCase().includes(q) ||
+        t.tags?.some((tag) => tag.toLowerCase().includes(q))
+    )
+  } else {
+    switch (filter) {
+      case 'today':
+        filtered = todos.filter((t) => t.createdAt === selectedDate)
+        break
+      case 'all':
+        filtered = todos.filter((t) => !t.completed)
+        break
+      case 'important':
+        filtered = todos.filter((t) => t.important && !t.completed)
+        break
+      case 'completed':
+        filtered = todos.filter((t) => t.completed)
+        break
+      case 'tag':
+        filtered = activeTag
+          ? todos.filter((t) => !t.completed && t.tags?.includes(activeTag))
+          : todos.filter((t) => !t.completed)
+        break
+      default:
+        filtered = todos
+    }
+  }
+  return sortTodos(filtered, sort)
+}
 
 export const FILTERS: {
   key: FilterType
