@@ -176,9 +176,6 @@ export default function App({ mode = 'popup' }: AppProps) {
     }
     return focusCandidates[0] ?? null
   }, [activeTimerId, focusedTodoId, todos, focusCandidates])
-  // focusedTodo(및 pendingTodos/importantTodos/focusCandidates)는 Task 8의 Focus Session에서
-  // DesktopView로 다시 전달된다. 그 전까지 데스크톱 분기에서 미사용이므로 noUnusedLocals를 피하기 위해 참조만 유지한다.
-  void focusedTodo
 
   useEffect(() => {
     if (!focusedTodoId) return
@@ -373,6 +370,13 @@ export default function App({ mode = 'popup' }: AppProps) {
         onBulkImportant={handleBulkImportant}
         onBulkDelete={handleBulkDelete}
         listProps={sharedTodoListProps}
+        focusedTodo={focusedTodo}
+        focusCandidates={focusCandidates}
+        activeTimerId={activeTimerId}
+        onToggleTimer={toggleTimer}
+        onToggleComplete={handleToggleComplete}
+        onSetFocused={setFocusedTodoId}
+        getDisplayElapsed={getDisplayElapsed}
         onClose={() => window.api.hideWindow()}
       />
     )

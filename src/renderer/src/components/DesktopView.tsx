@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react'
+import { useState, useEffect, type ComponentProps } from 'react'
 import { X, ChevronLeft, ChevronRight, Search, ArrowUpDown, HelpCircle } from 'lucide-react'
 import { TodoList } from './TodoList'
 import { AddTodoInput } from './AddTodoInput'
@@ -43,6 +43,14 @@ export interface DesktopViewProps {
     ComponentProps<typeof TodoList>,
     'todos' | 'selectable' | 'selectedIds' | 'onToggleSelect'
   >
+  // Focus Session
+  focusedTodo: Todo | null
+  focusCandidates: Todo[]
+  activeTimerId: string | null
+  onToggleTimer: (id: string) => void
+  onToggleComplete: (id: string) => void
+  onSetFocused: (id: string | null) => void
+  getDisplayElapsed: (t: Todo) => number
   onClose: () => void
 }
 
@@ -83,10 +91,23 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
     onBulkImportant,
     onBulkDelete,
     listProps,
+    focusedTodo,
+    focusCandidates,
+    activeTimerId,
+    onToggleTimer,
+    onToggleComplete,
+    onSetFocused,
+    getDisplayElapsed,
     onClose,
   } = props
 
   const [helpOpen, setHelpOpen] = useState(false)
+  const [focusCollapsed, setFocusCollapsed] = useState(
+    () => localStorage.getItem('desktopFocusCollapsed') !== 'false'
+  )
+  useEffect(() => {
+    localStorage.setItem('desktopFocusCollapsed', String(focusCollapsed))
+  }, [focusCollapsed])
   const isToday = selectedDate === today
   const grouped = activeFilter !== 'important' && activeFilter !== 'completed'
   const groups = grouped ? groupImportant(todos) : null
@@ -173,6 +194,86 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
                   )
                 })}
               </nav>
+            </div>
+
+            <div className="rounded-xl border border-white/[0.14] bg-white/[0.02] p-4 space-y-4">
+              <button
+                onClick={() => setFocusCollapsed((v) => !v)}
+                style={noDrag}
+                className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 hover:text-zinc-300"
+              >
+                Focus Session {focusCollapsed ? '▸' : '▾'}
+              </button>
+              {!focusCollapsed && (
+                <>
+                  <div>
+                    {focusedTodo ? (
+                      <>
+                        <div className="mt-2 text-base font-semibold text-zinc-100 leading-snug">{focusedTodo.title}</div>
+                        <div className="mt-2 flex items-center gap-2 flex-wrap text-xs text-zinc-400">
+                          <span className="px-2 py-1 rounded-md border border-white/[0.12] bg-white/[0.03] tabular-nums">
+                            {activeTimerId === focusedTodo.id ? '진행 중' : '대기 중'}
+                          </span>
+                          <span className="px-2 py-1 rounded-md border border-white/[0.12] bg-white/[0.03] tabular-nums">
+                            {getDisplayElapsed(focusedTodo)}
+                          </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button
+                            style={noDrag}
+                            onClick={() => onToggleTimer(focusedTodo.id)}
+                            className="rounded-md border border-teal-300/50 bg-teal-400/10 px-3 py-2 text-xs font-medium text-teal-200 hover:bg-teal-400/16"
+                          >
+                            {activeTimerId === focusedTodo.id ? '세션 일시정지' : '세션 시작'}
+                          </button>
+                          <button
+                            style={noDrag}
+                            onClick={() => onToggleComplete(focusedTodo.id)}
+                            className="rounded-md border border-white/[0.14] bg-white/[0.03] px-3 py-2 text-xs font-medium text-zinc-200 hover:border-white/[0.24]"
+                          >
+                            완료 처리
+                          </button>
+                          <button
+                            style={noDrag}
+                            onClick={() => onSetFocused(null)}
+                            className="rounded-md border border-white/[0.12] px-3 py-2 text-xs text-zinc-400 hover:text-zinc-200 hover:border-white/[0.22]"
+                          >
+                            선택 해제
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <p className="mt-2 text-sm text-zinc-500">집중할 작업을 하나 선택해 세션을 시작하세요.</p>
+                    )}
+                  </div>
+
+                  {focusCandidates.length > 0 && (
+                    <div>
+                      <div className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 mb-2">Suggested</div>
+                      <div className="flex flex-col gap-2">
+                        {focusCandidates.map((todo) => (
+                          <button
+                            key={todo.id}
+                            style={noDrag}
+                            onClick={() => onSetFocused(todo.id)}
+                            className={cn(
+                              'rounded-lg border px-3 py-2 text-left transition-colors',
+                              focusedTodo?.id === todo.id
+                                ? 'border-teal-300/55 bg-teal-400/10'
+                                : 'border-white/[0.1] bg-white/[0.02] hover:border-white/[0.22] hover:bg-white/[0.04]'
+                            )}
+                          >
+                            <div className="text-sm text-zinc-100 truncate">{todo.title}</div>
+                            <div className="mt-1 text-[11px] text-zinc-500">
+                              {todo.important ? 'Important' : 'Pending'}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
             <div className="rounded-xl border border-white/[0.14] bg-white/[0.02] p-4">

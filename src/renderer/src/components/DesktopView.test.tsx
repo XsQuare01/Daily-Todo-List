@@ -21,6 +21,8 @@ function baseProps(over: Partial<React.ComponentProps<typeof DesktopView>> = {})
     selectedIds: [], onToggleSelect: noop, onSelectAll: noop, onClearSelection: noop,
     onBulkComplete: noop, onBulkImportant: noop, onBulkDelete: noop,
     listProps: { getDisplayElapsed: () => 0, onToggleComplete: noop, onToggleImportant: noop, onDelete: noop, onUpdateDescription: noop, onUpdateDueDate: noop, onUpdateTags: noop, onToggleTimer: noop, onResetTimer: noop, onUpdatePriority: noop, onUpdateLink: noop, onAddSubtask: noop, onToggleSubtask: noop, onDeleteSubtask: noop, onReorder: noop, activeTimerId: null },
+    focusedTodo: null, focusCandidates: [], activeTimerId: null,
+    onToggleTimer: noop, onToggleComplete: noop, onSetFocused: noop, getDisplayElapsed: () => 0,
     onClose: noop,
     ...over,
   }
@@ -49,5 +51,12 @@ describe('DesktopView', () => {
   it('오늘/날짜 보기에서 날짜 이동이 보인다', () => {
     render(<DesktopView {...baseProps({ activeFilter: 'today' })} />)
     expect(screen.getByText('2026-06-25')).toBeInTheDocument()
+  })
+  it('Focus Session은 기본 접힘이고 토글로 펼쳐진다', async () => {
+    const focused = { id: 'a', title: '집중 작업', completed: false, important: true, createdAt: '2026-06-25' }
+    render(<DesktopView {...baseProps({ focusedTodo: focused, focusCandidates: [focused] })} />)
+    expect(screen.queryByText('집중 작업')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Focus Session/ }))
+    expect(screen.getAllByText('집중 작업').length).toBeGreaterThan(0)
   })
 })
