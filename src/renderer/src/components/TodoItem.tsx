@@ -5,6 +5,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { cn } from '../lib/utils'
+import { formatElapsed } from '../lib/date'
 import type { Todo, Priority } from '../types/todo'
 
 interface Props {
@@ -38,15 +39,6 @@ function getDday(dueDate: string): string {
   if (diff === 0) return 'D-Day'
   if (diff > 0) return `D-${diff}`
   return `D+${Math.abs(diff)}`
-}
-
-function formatElapsed(ms: number): string {
-  const totalSec = Math.floor(ms / 1000)
-  const h = Math.floor(totalSec / 3600)
-  const m = Math.floor((totalSec % 3600) / 60)
-  const s = totalSec % 60
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  return `${m}:${String(s).padStart(2, '0')}`
 }
 
 const PRIORITY_CONFIG: Record<Priority, { label: string; dot: string; badge: string }> = {
@@ -102,7 +94,7 @@ export function TodoItem({
 
   return (
     <div className="animate-slide-in">
-      <div className="flex items-center gap-2.5 px-4 py-2.5 hover:bg-white/[0.03] group transition-colors relative">
+      <div className="flex items-center gap-2.5 px-4 py-3 hover:bg-white/[0.03] group transition-colors relative">
         {/* Drag handle */}
         <span
           {...dragHandleProps}

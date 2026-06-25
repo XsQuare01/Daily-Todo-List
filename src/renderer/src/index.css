@@ -3,6 +3,7 @@
 
 @theme {
   --font-sans: 'Pretendard', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', 'SF Mono', 'Roboto Mono', monospace;
 }
 
 html,
@@ -15,6 +16,14 @@ body,
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.011em;
+  line-height: 1.5;
+}
+
+/* ── App surface: 평면 배경에 아주 옅은 상→하 깊이감 ── */
+.app-surface {
+  background-color: #0a0a0f;
+  background-image: linear-gradient(180deg, #0c0d12 0%, #08090d 58%, #060608 100%);
 }
 
 /* ── Custom scrollbar (thin, minimal) ── */
@@ -48,7 +57,7 @@ body,
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  opacity: 0.35;
+  opacity: 0.2;
   mix-blend-mode: overlay;
   pointer-events: none;
   z-index: 50;

@@ -386,7 +386,7 @@ export default function App({ mode = 'popup' }: AppProps) {
   }
 
   return (
-    <div className="relative grain w-full h-full flex flex-col overflow-hidden bg-[#0a0a0f] border border-white/[0.06] shadow-[0_8px_48px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.04)] select-none font-sans">
+    <div className="relative grain w-full h-full flex flex-col overflow-hidden app-surface border border-white/[0.06] shadow-[0_8px_48px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.04)] select-none font-sans">
       <div className="h-[1px] shrink-0 bg-gradient-to-r from-transparent via-teal-500/40 to-transparent" />
       <div style={drag} className="flex items-center gap-2 px-4 py-3 bg-white/[0.02] border-b border-white/[0.04] shrink-0">
         <div className="flex-1 min-w-0">

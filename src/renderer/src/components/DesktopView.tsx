@@ -5,7 +5,7 @@ import { AddTodoInput } from './AddTodoInput'
 import { HelpPanel } from './HelpPanel'
 import { FILTERS, groupImportant } from '../lib/filters'
 import { SORT_LABELS } from '../lib/sort'
-import { formatDate } from '../lib/date'
+import { formatDate, formatElapsed } from '../lib/date'
 import { cn } from '../lib/utils'
 import type { FilterType, SortType, Todo } from '../types/todo'
 
@@ -120,7 +120,7 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
   }
 
   return (
-    <div className="grain relative w-full h-full overflow-hidden bg-[#0a0a0f] text-zinc-100 font-sans">
+    <div className="grain relative w-full h-full overflow-hidden app-surface text-zinc-100 font-sans">
       <div className="h-full flex flex-col">
         <div
           style={drag}
@@ -141,15 +141,15 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
           <div className="grid grid-cols-3 gap-3 min-w-[420px]" style={noDrag}>
             <div className="rounded-xl border border-white/[0.14] bg-white/[0.03] px-4 py-3">
               <div className="text-[11px] uppercase tracking-[0.2em] text-zinc-500">Pending</div>
-              <div className="mt-2 text-2xl font-semibold text-zinc-100 tabular-nums">{counts.pending}</div>
+              <div className="mt-2 text-2xl font-semibold text-zinc-100 font-mono tabular-nums">{counts.pending}</div>
             </div>
             <div className="rounded-xl border border-white/[0.14] bg-white/[0.03] px-4 py-3">
               <div className="text-[11px] uppercase tracking-[0.2em] text-zinc-500">Important</div>
-              <div className="mt-2 text-2xl font-semibold text-zinc-100 tabular-nums">{counts.important}</div>
+              <div className="mt-2 text-2xl font-semibold text-zinc-100 font-mono tabular-nums">{counts.important}</div>
             </div>
             <div className="rounded-xl border border-white/[0.14] bg-white/[0.03] px-4 py-3">
               <div className="text-[11px] uppercase tracking-[0.2em] text-zinc-500">Completed</div>
-              <div className="mt-2 text-2xl font-semibold text-zinc-100 tabular-nums">{counts.completed}</div>
+              <div className="mt-2 text-2xl font-semibold text-zinc-100 font-mono tabular-nums">{counts.completed}</div>
             </div>
           </div>
 
@@ -188,7 +188,7 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
                         <span className="text-sm font-medium">{label}</span>
                       </span>
                       {badge != null && (
-                        <span className="text-xs tabular-nums text-zinc-400">{badge}</span>
+                        <span className="text-xs font-mono tabular-nums text-zinc-400">{badge}</span>
                       )}
                     </button>
                   )
@@ -214,8 +214,8 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
                           <span className="px-2 py-1 rounded-md border border-white/[0.12] bg-white/[0.03] tabular-nums">
                             {activeTimerId === focusedTodo.id ? '진행 중' : '대기 중'}
                           </span>
-                          <span className="px-2 py-1 rounded-md border border-white/[0.12] bg-white/[0.03] tabular-nums">
-                            {getDisplayElapsed(focusedTodo)}
+                          <span className="px-2 py-1 rounded-md border border-white/[0.12] bg-white/[0.03] font-mono tabular-nums">
+                            {formatElapsed(getDisplayElapsed(focusedTodo))}
                           </span>
                         </div>
                         <div className="mt-3 flex flex-wrap gap-2">
@@ -285,7 +285,7 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
             </div>
           </aside>
 
-          <section className="min-w-0 min-h-0 rounded-[20px] border border-white/[0.14] bg-[#0c0f14] shadow-[0_30px_80px_rgba(0,0,0,0.28)] flex flex-col overflow-hidden">
+          <section className="min-w-0 min-h-0 rounded-[18px] border border-white/[0.14] bg-[#0c0f14] shadow-[0_30px_80px_rgba(0,0,0,0.28)] flex flex-col overflow-hidden">
             <div className="shrink-0 px-6 py-4 border-b border-white/[0.12] bg-white/[0.02] flex items-start gap-4">
               <div className="flex-1 min-w-0">
                 <div className="text-[12px] uppercase tracking-[0.24em] text-zinc-500">Overview</div>
@@ -336,10 +336,10 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
                   <ChevronLeft size={15} />
                 </button>
                 <div className="flex-1 flex items-center justify-center gap-2">
-                  <span className={cn('text-sm tabular-nums tracking-wide', isToday ? 'text-zinc-100' : 'text-zinc-400')}>
+                  <span className={cn('text-sm tracking-wide', isToday ? 'text-zinc-100' : 'text-zinc-400')}>
                     {formatDate(selectedDate)}
                   </span>
-                  <span className="text-[11px] tabular-nums text-zinc-600">{selectedDate}</span>
+                  <span className="text-[11px] font-mono tabular-nums text-zinc-600">{selectedDate}</span>
                   {isToday && (
                     <span className="text-[10px] tracking-widest uppercase text-teal-400 font-semibold px-1.5 py-0.5 rounded-full bg-teal-500/10 border border-teal-500/20">
                       오늘
