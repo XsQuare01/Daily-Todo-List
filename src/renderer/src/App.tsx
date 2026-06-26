@@ -16,7 +16,7 @@ import { FILTERS, selectTodos } from './lib/filters'
 import { sortTodos, SORT_LABELS, SORT_CYCLE } from './lib/sort'
 import { formatDate, getKSTToday, offsetDate } from './lib/date'
 import { cn } from './lib/utils'
-import type { FilterType, SortType } from './types/todo'
+import type { FilterType, SortType, TodoStatus } from './types/todo'
 
 const drag = { WebkitAppRegion: 'drag' } as React.CSSProperties
 const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
@@ -46,7 +46,7 @@ export default function App({ mode = 'popup' }: AppProps) {
   const {
     todos,
     addTodo,
-    toggleComplete,
+    setStatus,
     toggleImportant,
     deleteTodo,
     updateDescription,
@@ -59,7 +59,7 @@ export default function App({ mode = 'popup' }: AppProps) {
     toggleSubtask,
     deleteSubtask,
     reorderTodos,
-    completeTodos,
+    setStatusForTodos,
     setImportantForTodos,
     deleteTodos,
   } = useTodos()
@@ -94,9 +94,9 @@ export default function App({ mode = 'popup' }: AppProps) {
     }
   }
 
-  function handleToggleComplete(id: string) {
-    if (activeTimerId === id) pauseActiveTimer()
-    toggleComplete(id)
+  function changeStatus(id: string, status: TodoStatus) {
+    if (status === 'done' && activeTimerId === id) pauseActiveTimer()
+    setStatus(id, status)
   }
 
   function handleResetTimer(id: string) {
@@ -151,19 +151,19 @@ export default function App({ mode = 'popup' }: AppProps) {
 
   const counts = useMemo(
     () => ({
-      pending: todos.filter((t) => !t.completed).length,
-      important: todos.filter((t) => t.important && !t.completed).length,
-      completed: todos.filter((t) => t.completed).length,
+      pending: todos.filter((t) => t.status !== 'done').length,
+      important: todos.filter((t) => t.important && t.status !== 'done').length,
+      completed: todos.filter((t) => t.status === 'done').length,
     }),
     [todos]
   )
 
   const pendingTodos = useMemo(
-    () => sortTodos(todos.filter((t) => !t.completed), sortType),
+    () => sortTodos(todos.filter((t) => t.status !== 'done'), sortType),
     [todos, sortType]
   )
   const importantTodos = useMemo(
-    () => sortTodos(todos.filter((t) => t.important && !t.completed), sortType),
+    () => sortTodos(todos.filter((t) => t.important && t.status !== 'done'), sortType),
     [todos, sortType]
   )
   const focusCandidates = useMemo(
@@ -182,7 +182,7 @@ export default function App({ mode = 'popup' }: AppProps) {
 
   useEffect(() => {
     if (!focusedTodoId) return
-    const exists = todos.some((t) => t.id === focusedTodoId && !t.completed)
+    const exists = todos.some((t) => t.id === focusedTodoId && t.status !== 'done')
     if (!exists) {
       setFocusedTodoId(null)
     }
@@ -277,7 +277,7 @@ export default function App({ mode = 'popup' }: AppProps) {
   const sharedTodoListProps = {
     activeTimerId,
     getDisplayElapsed,
-    onToggleComplete: handleToggleComplete,
+    onSetStatus: changeStatus,
     onToggleImportant: toggleImportant,
     onDelete: deleteTodo,
     onUpdateDescription: updateDescription,
@@ -314,7 +314,7 @@ export default function App({ mode = 'popup' }: AppProps) {
   }
 
   function handleBulkComplete() {
-    completeTodos(selectedTodoIds)
+    setStatusForTodos(selectedTodoIds, 'done')
     clearSelection()
   }
 
@@ -377,7 +377,7 @@ export default function App({ mode = 'popup' }: AppProps) {
         focusCandidates={focusCandidates}
         activeTimerId={activeTimerId}
         onToggleTimer={toggleTimer}
-        onToggleComplete={handleToggleComplete}
+        onSetStatus={changeStatus}
         onSetFocused={setFocusedTodoId}
         getDisplayElapsed={getDisplayElapsed}
         onClose={() => window.api.hideWindow()}

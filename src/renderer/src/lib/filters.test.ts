@@ -5,7 +5,7 @@ import type { Todo } from '../types/todo'
 function todo(p: Partial<Todo> & { id: string }): Todo {
   return {
     title: p.id,
-    completed: false,
+    status: 'todo',
     important: false,
     createdAt: '2026-06-25',
     ...p,
@@ -15,9 +15,9 @@ const base: ViewParams = { filter: 'all', selectedDate: '2026-06-25', activeTag:
 
 describe('selectTodos', () => {
   const todos = [
-    todo({ id: 'a', completed: false, important: true, createdAt: '2026-06-25', tags: ['work'] }),
-    todo({ id: 'b', completed: true, createdAt: '2026-06-24' }),
-    todo({ id: 'c', completed: false, createdAt: '2026-06-24', description: 'buy milk' }),
+    todo({ id: 'a', status: 'todo', important: true, createdAt: '2026-06-25', tags: ['work'] }),
+    todo({ id: 'b', status: 'done', createdAt: '2026-06-24' }),
+    todo({ id: 'c', status: 'todo', createdAt: '2026-06-24', description: 'buy milk' }),
   ]
 
   it('all = 미완료만', () => {
@@ -45,7 +45,7 @@ describe('groupImportant', () => {
     const todos = [
       todo({ id: 'a', important: false }),
       todo({ id: 'b', important: true }),
-      todo({ id: 'c', important: true, completed: true }),
+      todo({ id: 'c', important: true, status: 'done' }),
       todo({ id: 'd', important: true }),
     ]
     const g = groupImportant(todos)

@@ -6,12 +6,12 @@ describe('Todo type', () => {
     const todo: Todo = {
       id: '1',
       title: 'Test',
-      completed: false,
+      status: 'todo',
       important: false,
       createdAt: '2026-04-09',
     }
     expect(todo.id).toBe('1')
-    expect(todo.completed).toBe(false)
+    expect(todo.status).toBe('todo')
   })
 
   it('FilterType accepts all current values', () => {

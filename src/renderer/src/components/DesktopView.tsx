@@ -7,7 +7,7 @@ import { FILTERS, groupImportant } from '../lib/filters'
 import { SORT_LABELS } from '../lib/sort'
 import { formatDate, formatElapsed } from '../lib/date'
 import { cn } from '../lib/utils'
-import type { FilterType, SortType, Todo } from '../types/todo'
+import type { FilterType, SortType, Todo, TodoStatus } from '../types/todo'
 
 const drag = { WebkitAppRegion: 'drag' } as React.CSSProperties
 const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
@@ -48,7 +48,7 @@ export interface DesktopViewProps {
   focusCandidates: Todo[]
   activeTimerId: string | null
   onToggleTimer: (id: string) => void
-  onToggleComplete: (id: string) => void
+  onSetStatus: (id: string, status: TodoStatus) => void
   onSetFocused: (id: string | null) => void
   getDisplayElapsed: (t: Todo) => number
   onClose: () => void
@@ -95,7 +95,7 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
     focusCandidates,
     activeTimerId,
     onToggleTimer,
-    onToggleComplete,
+    onSetStatus,
     onSetFocused,
     getDisplayElapsed,
     onClose,
@@ -228,7 +228,7 @@ export function DesktopView(props: DesktopViewProps): React.JSX.Element {
                           </button>
                           <button
                             style={noDrag}
-                            onClick={() => onToggleComplete(focusedTodo.id)}
+                            onClick={() => onSetStatus(focusedTodo.id, 'done')}
                             className="rounded-md border border-white/[0.14] bg-white/[0.03] px-3 py-2 text-xs font-medium text-zinc-200 hover:border-white/[0.24]"
                           >
                             완료 처리

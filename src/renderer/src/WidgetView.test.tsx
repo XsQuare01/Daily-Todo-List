@@ -16,9 +16,9 @@ beforeEach(() => {
 
   mockGetTodos.mockResolvedValue(
     JSON.stringify([
-      { id: '1', title: '작업 A', completed: false, important: false, createdAt: '2026-04-18' },
-      { id: '2', title: '작업 B', completed: false, important: false, createdAt: '2026-04-18' },
-      { id: '3', title: '작업 C', completed: false, important: false, createdAt: '2026-04-18' },
+      { id: '1', title: '작업 A', status: 'todo', important: false, createdAt: '2026-04-18' },
+      { id: '2', title: '작업 B', status: 'todo', important: false, createdAt: '2026-04-18' },
+      { id: '3', title: '작업 C', status: 'todo', important: false, createdAt: '2026-04-18' },
     ])
   )
   mockSaveTodos.mockResolvedValue(undefined)

@@ -6,13 +6,13 @@ import {
 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { formatElapsed } from '../lib/date'
-import type { Todo, Priority } from '../types/todo'
+import type { Todo, Priority, TodoStatus } from '../types/todo'
 
 interface Props {
   todo: Todo
   isTimerActive: boolean
   displayElapsed: number
-  onToggleComplete: (id: string) => void
+  onSetStatus: (id: string, status: TodoStatus) => void
   onToggleImportant: (id: string) => void
   onDelete: (id: string) => void
   onUpdateDescription: (id: string, description: string) => void
@@ -51,7 +51,7 @@ export function TodoItem({
   todo,
   isTimerActive,
   displayElapsed,
-  onToggleComplete,
+  onSetStatus,
   onToggleImportant,
   onDelete,
   onUpdateDescription,
@@ -122,34 +122,34 @@ export function TodoItem({
         {/* Custom checkbox */}
         <button
           role="checkbox"
-          aria-checked={todo.completed}
-          onClick={() => onToggleComplete(todo.id)}
+          aria-checked={todo.status === 'done'}
+          onClick={() => onSetStatus(todo.id, todo.status === 'done' ? 'todo' : 'done')}
           className={cn(
             'shrink-0 size-[18px] rounded-full border-[1.5px] transition-[color,background-color,border-color,box-shadow,transform] flex items-center justify-center active:scale-[0.96]',
-            todo.completed
+            todo.status === 'done'
               ? 'bg-teal-500 border-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.3)]'
               : 'border-zinc-600 hover:border-teal-500/50 bg-transparent'
           )}
         >
-          {todo.completed && <Check size={10} strokeWidth={3} className="text-white" />}
+          {todo.status === 'done' && <Check size={10} strokeWidth={3} className="text-white" />}
         </button>
 
         {/* Title — click to toggle expanded */}
         <button onClick={() => setExpanded((v) => !v)} className="flex-1 text-left min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             {/* Priority dot */}
-            {todo.priority && !todo.completed && (
+            {todo.priority && todo.status !== 'done' && (
               <span className={cn('shrink-0 size-[6px] rounded-full', PRIORITY_CONFIG[todo.priority].dot)} />
             )}
             <span
               className={cn(
                 'text-[15px] leading-relaxed truncate tracking-[-0.01em]',
-                todo.completed ? 'line-through text-zinc-600' : 'text-zinc-200'
+                todo.status === 'done' ? 'line-through text-zinc-600' : 'text-zinc-200'
               )}
             >
               {todo.title}
             </span>
-            {dday && !todo.completed && (
+            {dday && todo.status !== 'done' && (
               <span
                 className={cn(
                   'shrink-0 text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-full',
@@ -163,7 +163,7 @@ export function TodoItem({
                 {dday}
               </span>
             )}
-            {todo.link && !todo.completed && (
+            {todo.link && todo.status !== 'done' && (
               <button
                 onClick={(e) => {
                   e.stopPropagation()
@@ -175,7 +175,7 @@ export function TodoItem({
                 <ExternalLink size={11} />
               </button>
             )}
-            {(hasElapsed || isTimerActive) && !todo.completed && (
+            {(hasElapsed || isTimerActive) && todo.status !== 'done' && (
               <span
                 className={cn(
                   'shrink-0 text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-full',
@@ -223,7 +223,7 @@ export function TodoItem({
         </button>
 
         {/* Timer play/pause */}
-        {!todo.completed && (
+        {todo.status !== 'done' && (
           <button
             aria-label={isTimerActive ? '일시정지' : '시작'}
             onClick={() => onToggleTimer(todo.id)}

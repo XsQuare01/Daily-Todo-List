@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { createTodo, loadTodos, persistTodos } from '../lib/todos-ipc'
-import type { Todo, Priority, Subtask } from '../types/todo'
+import type { Todo, Priority, Subtask, TodoStatus } from '../types/todo'
 
 export function useTodos() {
   const [todos, setTodos] = useState<Todo[]>([])
@@ -19,8 +19,8 @@ export function useTodos() {
     save([...todos, newTodo])
   }
 
-  function toggleComplete(id: string) {
-    save(todos.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)))
+  function setStatus(id: string, status: TodoStatus) {
+    save(todos.map((t) => (t.id === id ? { ...t, status } : t)))
   }
 
   function toggleImportant(id: string) {
@@ -31,9 +31,9 @@ export function useTodos() {
     save(todos.filter((t) => t.id !== id))
   }
 
-  function completeTodos(ids: string[]) {
+  function setStatusForTodos(ids: string[], status: TodoStatus) {
     const idSet = new Set(ids)
-    save(todos.map((t) => (idSet.has(t.id) ? { ...t, completed: true } : t)))
+    save(todos.map((t) => (idSet.has(t.id) ? { ...t, status } : t)))
   }
 
   function setImportantForTodos(ids: string[], important: boolean) {
@@ -108,10 +108,10 @@ export function useTodos() {
   return {
     todos,
     addTodo,
-    toggleComplete,
+    setStatus,
     toggleImportant,
     deleteTodo,
-    completeTodos,
+    setStatusForTodos,
     setImportantForTodos,
     deleteTodos,
     updateDescription,

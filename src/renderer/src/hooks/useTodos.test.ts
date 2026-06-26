@@ -15,7 +15,7 @@ beforeEach(() => {
 
 describe('useTodos', () => {
   it('loads todos from api on mount', async () => {
-    const initial = [{ id: '1', title: 'Test', completed: false, important: false, createdAt: '2026-04-09' }]
+    const initial = [{ id: '1', title: 'Test', status: 'todo', important: false, createdAt: '2026-04-09' }]
     mockGetTodos.mockResolvedValue(JSON.stringify(initial))
 
     const { result } = renderHook(() => useTodos())
@@ -39,12 +39,12 @@ describe('useTodos', () => {
 
     expect(result.current.todos).toHaveLength(1)
     expect(result.current.todos[0].title).toBe('New task')
-    expect(result.current.todos[0].completed).toBe(false)
+    expect(result.current.todos[0].status).toBe('todo')
     expect(mockSaveTodos).toHaveBeenCalledOnce()
   })
 
-  it('toggleComplete flips completed and saves', async () => {
-    const initial = [{ id: '1', title: 'Test', completed: false, important: false, createdAt: '2026-04-09' }]
+  it('setStatus updates status and saves', async () => {
+    const initial = [{ id: '1', title: 'Test', status: 'todo', important: false, createdAt: '2026-04-09' }]
     mockGetTodos.mockResolvedValue(JSON.stringify(initial))
     mockSaveTodos.mockResolvedValue(undefined)
 
@@ -52,15 +52,15 @@ describe('useTodos', () => {
     await act(async () => {})
 
     await act(async () => {
-      result.current.toggleComplete('1')
+      result.current.setStatus('1', 'done')
     })
 
-    expect(result.current.todos[0].completed).toBe(true)
+    expect(result.current.todos[0].status).toBe('done')
     expect(mockSaveTodos).toHaveBeenCalledOnce()
   })
 
   it('toggleImportant flips important and saves', async () => {
-    const initial = [{ id: '1', title: 'Test', completed: false, important: false, createdAt: '2026-04-09' }]
+    const initial = [{ id: '1', title: 'Test', status: 'todo', important: false, createdAt: '2026-04-09' }]
     mockGetTodos.mockResolvedValue(JSON.stringify(initial))
     mockSaveTodos.mockResolvedValue(undefined)
 
@@ -76,7 +76,7 @@ describe('useTodos', () => {
   })
 
   it('deleteTodo removes todo and saves', async () => {
-    const initial = [{ id: '1', title: 'Test', completed: false, important: false, createdAt: '2026-04-09' }]
+    const initial = [{ id: '1', title: 'Test', status: 'todo', important: false, createdAt: '2026-04-09' }]
     mockGetTodos.mockResolvedValue(JSON.stringify(initial))
     mockSaveTodos.mockResolvedValue(undefined)
 
@@ -91,10 +91,10 @@ describe('useTodos', () => {
     expect(mockSaveTodos).toHaveBeenCalledOnce()
   })
 
-  it('completeTodos marks multiple todos as completed', async () => {
+  it('setStatusForTodos marks multiple todos as done', async () => {
     const initial = [
-      { id: '1', title: 'A', completed: false, important: false, createdAt: '2026-04-09' },
-      { id: '2', title: 'B', completed: false, important: true, createdAt: '2026-04-09' },
+      { id: '1', title: 'A', status: 'todo', important: false, createdAt: '2026-04-09' },
+      { id: '2', title: 'B', status: 'todo', important: true, createdAt: '2026-04-09' },
     ]
     mockGetTodos.mockResolvedValue(JSON.stringify(initial))
     mockSaveTodos.mockResolvedValue(undefined)
@@ -103,16 +103,16 @@ describe('useTodos', () => {
     await act(async () => {})
 
     await act(async () => {
-      result.current.completeTodos(['1', '2'])
+      result.current.setStatusForTodos(['1', '2'], 'done')
     })
 
-    expect(result.current.todos.every((todo) => todo.completed)).toBe(true)
+    expect(result.current.todos.every((todo) => todo.status === 'done')).toBe(true)
   })
 
   it('setImportantForTodos and deleteTodos update multiple todos', async () => {
     const initial = [
-      { id: '1', title: 'A', completed: false, important: false, createdAt: '2026-04-09' },
-      { id: '2', title: 'B', completed: false, important: false, createdAt: '2026-04-09' },
+      { id: '1', title: 'A', status: 'todo', important: false, createdAt: '2026-04-09' },
+      { id: '2', title: 'B', status: 'todo', important: false, createdAt: '2026-04-09' },
     ]
     mockGetTodos.mockResolvedValue(JSON.stringify(initial))
     mockSaveTodos.mockResolvedValue(undefined)

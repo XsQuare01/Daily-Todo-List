@@ -7,8 +7,8 @@ import type { Todo } from '../types/todo'
 const noop = () => {}
 function baseProps(over: Partial<React.ComponentProps<typeof DesktopView>> = {}) {
   const todos: Todo[] = [
-    { id: 'a', title: '중요한 일', completed: false, important: true, createdAt: '2026-06-25' },
-    { id: 'b', title: '보통 일', completed: false, important: false, createdAt: '2026-06-25' },
+    { id: 'a', title: '중요한 일', status: 'todo', important: true, createdAt: '2026-06-25' },
+    { id: 'b', title: '보통 일', status: 'todo', important: false, createdAt: '2026-06-25' },
   ]
   return {
     todos, counts: { pending: 2, important: 1, completed: 0 },
@@ -20,9 +20,9 @@ function baseProps(over: Partial<React.ComponentProps<typeof DesktopView>> = {})
     onAdd: noop, focusAddSignal: 0,
     selectedIds: [], onToggleSelect: noop, onSelectAll: noop, onClearSelection: noop,
     onBulkComplete: noop, onBulkImportant: noop, onBulkDelete: noop,
-    listProps: { getDisplayElapsed: () => 0, onToggleComplete: noop, onToggleImportant: noop, onDelete: noop, onUpdateDescription: noop, onUpdateDueDate: noop, onUpdateTags: noop, onToggleTimer: noop, onResetTimer: noop, onUpdatePriority: noop, onUpdateLink: noop, onAddSubtask: noop, onToggleSubtask: noop, onDeleteSubtask: noop, onReorder: noop, activeTimerId: null },
+    listProps: { getDisplayElapsed: () => 0, onSetStatus: noop, onToggleImportant: noop, onDelete: noop, onUpdateDescription: noop, onUpdateDueDate: noop, onUpdateTags: noop, onToggleTimer: noop, onResetTimer: noop, onUpdatePriority: noop, onUpdateLink: noop, onAddSubtask: noop, onToggleSubtask: noop, onDeleteSubtask: noop, onReorder: noop, activeTimerId: null },
     focusedTodo: null, focusCandidates: [], activeTimerId: null,
-    onToggleTimer: noop, onToggleComplete: noop, onSetFocused: noop, getDisplayElapsed: () => 0,
+    onToggleTimer: noop, onSetStatus: noop, onSetFocused: noop, getDisplayElapsed: () => 0,
     onClose: noop,
     ...over,
   }
@@ -53,7 +53,7 @@ describe('DesktopView', () => {
     expect(screen.getByText('2026-06-25')).toBeInTheDocument()
   })
   it('Focus Session은 기본 접힘이고 토글로 펼쳐진다', async () => {
-    const focused = { id: 'a', title: '집중 작업', completed: false, important: true, createdAt: '2026-06-25' }
+    const focused = { id: 'a', title: '집중 작업', status: 'todo' as const, important: true, createdAt: '2026-06-25' }
     render(<DesktopView {...baseProps({ focusedTodo: focused, focusCandidates: [focused] })} />)
     expect(screen.queryByText('집중 작업')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Focus Session/ }))

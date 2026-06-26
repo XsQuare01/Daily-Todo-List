@@ -7,7 +7,7 @@ import type { Todo } from '../types/todo'
 const todo: Todo = {
   id: '1',
   title: '테스트 할 일',
-  completed: false,
+  status: 'todo',
   important: false,
   createdAt: '2026-04-09',
 }
@@ -15,7 +15,7 @@ const todo: Todo = {
 const defaultProps = {
   isTimerActive: false,
   displayElapsed: 0,
-  onToggleComplete: vi.fn(),
+  onSetStatus: vi.fn(),
   onToggleImportant: vi.fn(),
   onDelete: vi.fn(),
   onUpdateDescription: vi.fn(),
@@ -36,15 +36,15 @@ describe('TodoItem', () => {
     expect(screen.getByText('테스트 할 일')).toBeInTheDocument()
   })
 
-  it('calls onToggleComplete when checkbox clicked', async () => {
-    const onToggleComplete = vi.fn()
-    render(<TodoItem todo={todo} {...defaultProps} onToggleComplete={onToggleComplete} />)
+  it('calls onSetStatus with done when checkbox clicked', async () => {
+    const onSetStatus = vi.fn()
+    render(<TodoItem todo={todo} {...defaultProps} onSetStatus={onSetStatus} />)
     await userEvent.click(screen.getByRole('checkbox'))
-    expect(onToggleComplete).toHaveBeenCalledWith('1')
+    expect(onSetStatus).toHaveBeenCalledWith('1', 'done')
   })
 
-  it('shows line-through when completed', () => {
-    render(<TodoItem todo={{ ...todo, completed: true }} {...defaultProps} />)
+  it('shows line-through when done', () => {
+    render(<TodoItem todo={{ ...todo, status: 'done' }} {...defaultProps} />)
     expect(screen.getByText('테스트 할 일')).toHaveClass('line-through')
   })
 

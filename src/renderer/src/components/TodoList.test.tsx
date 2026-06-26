@@ -4,14 +4,14 @@ import { TodoList } from './TodoList'
 import type { Todo } from '../types/todo'
 
 const todos: Todo[] = [
-  { id: '1', title: '첫 번째', completed: false, important: false, createdAt: '2026-04-09' },
-  { id: '2', title: '두 번째', completed: true, important: false, createdAt: '2026-04-09' },
+  { id: '1', title: '첫 번째', status: 'todo', important: false, createdAt: '2026-04-09' },
+  { id: '2', title: '두 번째', status: 'done', important: false, createdAt: '2026-04-09' },
 ]
 
 const defaultProps = {
   activeTimerId: null,
   getDisplayElapsed: () => 0,
-  onToggleComplete: vi.fn(),
+  onSetStatus: vi.fn(),
   onToggleImportant: vi.fn(),
   onDelete: vi.fn(),
   onUpdateDescription: vi.fn(),

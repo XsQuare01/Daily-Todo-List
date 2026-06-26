@@ -31,18 +31,18 @@ export function selectTodos(todos: Todo[], params: ViewParams, sort: SortType): 
         filtered = todos.filter((t) => t.createdAt === selectedDate)
         break
       case 'all':
-        filtered = todos.filter((t) => !t.completed)
+        filtered = todos.filter((t) => t.status !== 'done')
         break
       case 'important':
-        filtered = todos.filter((t) => t.important && !t.completed)
+        filtered = todos.filter((t) => t.important && t.status !== 'done')
         break
       case 'completed':
-        filtered = todos.filter((t) => t.completed)
+        filtered = todos.filter((t) => t.status === 'done')
         break
       case 'tag':
         filtered = activeTag
-          ? todos.filter((t) => !t.completed && t.tags?.includes(activeTag))
-          : todos.filter((t) => !t.completed)
+          ? todos.filter((t) => t.status !== 'done' && t.tags?.includes(activeTag))
+          : todos.filter((t) => t.status !== 'done')
         break
       default:
         filtered = todos
@@ -55,7 +55,7 @@ export function groupImportant(todos: Todo[]): TodoGroups {
   const important: Todo[] = []
   const general: Todo[] = []
   for (const t of todos) {
-    if (t.important && !t.completed) important.push(t)
+    if (t.important && t.status !== 'done') important.push(t)
     else general.push(t)
   }
   return { important, general }

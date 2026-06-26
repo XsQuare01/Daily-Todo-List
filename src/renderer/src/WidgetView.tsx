@@ -51,8 +51,8 @@ export default function WidgetView() {
   }, [])
 
   const todayTodos = filterTag
-    ? todos.filter((t) => !t.completed && t.tags?.includes(filterTag))
-    : todos.filter((t) => t.createdAt === today && !t.completed)
+    ? todos.filter((t) => t.status !== 'done' && t.tags?.includes(filterTag))
+    : todos.filter((t) => t.createdAt === today && t.status !== 'done')
 
   const sortedTodos = [...todayTodos].sort((a, b) => {
     const pa = a.priority ? PRIORITY_ORDER[a.priority] : 3
@@ -68,7 +68,7 @@ export default function WidgetView() {
   }
 
   function handleComplete(id: string) {
-    save(todos.map((t) => (t.id === id ? { ...t, completed: true } : t)))
+    save(todos.map((t) => (t.id === id ? { ...t, status: 'done' } : t)))
     setSelectedId(null)
   }
 
