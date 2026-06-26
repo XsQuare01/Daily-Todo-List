@@ -47,6 +47,9 @@ const PRIORITY_CONFIG: Record<Priority, { label: string; dot: string; badge: str
   low:    { label: '하', dot: 'bg-blue-400',  badge: 'text-blue-300 bg-blue-500/15 border-blue-500/20' },
 }
 
+const NEXT: Record<TodoStatus, TodoStatus> = { todo: 'doing', doing: 'done', done: 'todo' }
+const STATUS_LABEL: Record<TodoStatus, string> = { todo: '할일', doing: '진행중', done: '완료' }
+
 export function TodoItem({
   todo,
   isTimerActive,
@@ -94,7 +97,10 @@ export function TodoItem({
 
   return (
     <div className="animate-slide-in">
-      <div className="flex items-center gap-2.5 px-4 py-3 hover:bg-white/[0.03] group transition-colors relative">
+      <div className={cn(
+        'flex items-center gap-2.5 px-4 py-3 hover:bg-white/[0.03] group transition-colors relative',
+        todo.status === 'doing' && 'border-l-2 border-teal-400/60'
+      )}>
         {/* Drag handle */}
         <span
           {...dragHandleProps}
@@ -119,19 +125,21 @@ export function TodoItem({
           </button>
         )}
 
-        {/* Custom checkbox */}
+        {/* 3-state cycling status control */}
         <button
-          role="checkbox"
-          aria-checked={todo.status === 'done'}
-          onClick={() => onSetStatus(todo.id, todo.status === 'done' ? 'todo' : 'done')}
+          aria-label={`상태: ${STATUS_LABEL[todo.status]}, 클릭하면 ${STATUS_LABEL[NEXT[todo.status]]}`}
+          onClick={() => onSetStatus(todo.id, NEXT[todo.status])}
           className={cn(
-            'shrink-0 size-[18px] rounded-full border-[1.5px] transition-[color,background-color,border-color,box-shadow,transform] flex items-center justify-center active:scale-[0.96]',
+            'shrink-0 size-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-[color,background-color,border-color,transform] active:scale-[0.96]',
             todo.status === 'done'
               ? 'bg-teal-500 border-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.3)]'
-              : 'border-zinc-600 hover:border-teal-500/50 bg-transparent'
+              : todo.status === 'doing'
+                ? 'border-teal-400 bg-teal-400/15'
+                : 'border-zinc-600 hover:border-teal-500/50 bg-transparent'
           )}
         >
           {todo.status === 'done' && <Check size={10} strokeWidth={3} className="text-white" />}
+          {todo.status === 'doing' && <span className="size-[7px] rounded-full bg-teal-400" />}
         </button>
 
         {/* Title — click to toggle expanded */}
@@ -304,6 +312,22 @@ export function TodoItem({
                 </button>
               )
             })}
+          </div>
+
+          {/* Status segment control */}
+          <div className="flex items-center gap-1 rounded-lg border border-white/[0.1] p-0.5">
+            {(['todo', 'doing', 'done'] as TodoStatus[]).map((s) => (
+              <button
+                key={s}
+                onClick={() => onSetStatus(todo.id, s)}
+                className={cn(
+                  'px-2 py-1 rounded-md text-[11px] transition-colors',
+                  todo.status === s ? 'bg-teal-400/15 text-teal-200' : 'text-zinc-500 hover:text-zinc-300'
+                )}
+              >
+                {STATUS_LABEL[s]}
+              </button>
+            ))}
           </div>
 
           {/* Due date */}
