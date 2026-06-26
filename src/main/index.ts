@@ -554,7 +554,8 @@ app.whenReady().then(() => {
   // Refresh tray menu after widget is created
   tray?.setContextMenu(buildTrayMenu())
 
-  // Global shortcuts
+  // Global shortcuts — 사용자에게 보이는 안내는 src/renderer/src/lib/shortcuts.ts(SHORTCUTS)에 있다.
+  // 여기 가속기를 바꾸면 그 상수도 반드시 함께 수정할 것 (도움말이 어긋나지 않도록).
   globalShortcut.register('Control+Shift+D', () => {
     if (!widgetWindow) return
     if (widgetWindow.isVisible()) {

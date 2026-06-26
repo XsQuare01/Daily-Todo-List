@@ -5,12 +5,13 @@ export interface Subtask {
 }
 
 export type Priority = 'high' | 'medium' | 'low'
+export type TodoStatus = 'todo' | 'doing' | 'done'
 
 export interface Todo {
   id: string
   title: string
   description?: string
-  completed: boolean
+  status: TodoStatus
   important: boolean
   createdAt: string // ISO date string, e.g. "2026-04-09"
   dueDate?: string    // ISO date string, e.g. "2026-04-15"
@@ -21,5 +22,5 @@ export interface Todo {
   link?: string       // external URL (PR, issue, etc.)
 }
 
-export type FilterType = 'today' | 'all' | 'important' | 'completed' | 'tag'
+export type FilterType = 'today' | 'all' | 'doing' | 'important' | 'completed' | 'tag'
 export type SortType = 'manual' | 'priority' | 'dueDate' | 'createdAt'

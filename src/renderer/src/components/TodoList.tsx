@@ -10,13 +10,13 @@ import {
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { TodoItem } from './TodoItem'
-import type { Todo, Priority } from '../types/todo'
+import type { Todo, Priority, TodoStatus } from '../types/todo'
 
 interface Props {
   todos: Todo[]
   activeTimerId: string | null
   getDisplayElapsed: (todo: Todo) => number
-  onToggleComplete: (id: string) => void
+  onSetStatus: (id: string, status: TodoStatus) => void
   onToggleImportant: (id: string) => void
   onDelete: (id: string) => void
   onUpdateDescription: (id: string, description: string) => void

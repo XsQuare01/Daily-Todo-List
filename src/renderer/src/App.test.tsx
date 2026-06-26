@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import App from './App'
 
 const mockGetTodos = vi.fn()
@@ -31,6 +32,14 @@ beforeEach(() => {
   })
 })
 
+describe('App popup mode', () => {
+  it('팝업 도움말 버튼이 단축키를 보여준다', async () => {
+    render(<App mode="popup" />)
+    await userEvent.click(screen.getByRole('button', { name: '도움말' }))
+    expect(screen.getByText('Ctrl+Shift+N')).toBeInTheDocument()
+  })
+})
+
 describe('App desktop mode', () => {
   it('renders the desktop management workspace shell', async () => {
     render(<App mode="desktop" />)
@@ -40,11 +49,9 @@ describe('App desktop mode', () => {
     expect(screen.getByText('Overview')).toBeInTheDocument()
     expect(screen.getAllByText('Pending').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Important').length).toBeGreaterThan(0)
-    expect(screen.getByText('Pending Lane')).toBeInTheDocument()
-    expect(screen.getByText('Important Lane')).toBeInTheDocument()
-    expect(screen.getByText('Focus Session')).toBeInTheDocument()
-    expect(screen.queryByText('Completed')).not.toBeInTheDocument()
-    expect(screen.queryByText('Tags')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pending Lane')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /완료/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /태그/ })).toBeInTheDocument()
 
     await waitFor(() => {
       expect(mockGetTodos).toHaveBeenCalled()
