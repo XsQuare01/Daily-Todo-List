@@ -152,6 +152,7 @@ export default function App({ mode = 'popup' }: AppProps) {
   const counts = useMemo(
     () => ({
       pending: todos.filter((t) => t.status !== 'done').length,
+      doing: todos.filter((t) => t.status === 'doing').length,
       important: todos.filter((t) => t.important && t.status !== 'done').length,
       completed: todos.filter((t) => t.status === 'done').length,
     }),

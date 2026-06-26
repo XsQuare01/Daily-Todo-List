@@ -14,7 +14,7 @@ const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
 
 export interface DesktopViewProps {
   todos: Todo[]
-  counts: { pending: number; important: number; completed: number }
+  counts: { pending: number; doing: number; important: number; completed: number }
   activeFilter: FilterType
   onChangeFilter: (f: FilterType) => void
   selectedDate: string
@@ -56,9 +56,10 @@ export interface DesktopViewProps {
 
 function badgeFor(
   key: FilterType,
-  counts: { pending: number; important: number; completed: number }
+  counts: { pending: number; doing: number; important: number; completed: number }
 ): number | null {
   if (key === 'all') return counts.pending
+  if (key === 'doing') return counts.doing
   if (key === 'important') return counts.important
   if (key === 'completed') return counts.completed
   return null

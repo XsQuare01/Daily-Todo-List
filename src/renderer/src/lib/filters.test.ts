@@ -38,6 +38,10 @@ describe('selectTodos', () => {
   it('검색은 보기를 무시하고 제목/설명/태그 부분일치', () => {
     expect(selectTodos(todos, { ...base, filter: 'completed', searchQuery: 'milk' }, 'manual').map(t => t.id)).toEqual(['c'])
   })
+  it('doing = status doing만', () => {
+    const todos = [todo({ id: 'a', status: 'doing' }), todo({ id: 'b', status: 'todo' }), todo({ id: 'c', status: 'done' })]
+    expect(selectTodos(todos, { ...base, filter: 'doing' }, 'manual').map(t => t.id)).toEqual(['a'])
+  })
 })
 
 describe('groupImportant', () => {

@@ -22,5 +22,5 @@ export interface Todo {
   link?: string       // external URL (PR, issue, etc.)
 }
 
-export type FilterType = 'today' | 'all' | 'important' | 'completed' | 'tag'
+export type FilterType = 'today' | 'all' | 'doing' | 'important' | 'completed' | 'tag'
 export type SortType = 'manual' | 'priority' | 'dueDate' | 'createdAt'

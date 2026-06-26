@@ -1,4 +1,4 @@
-import { Archive, Calendar, List, Star, Tag as TagIcon } from 'lucide-react'
+import { Archive, Calendar, CircleDot, List, Star, Tag as TagIcon } from 'lucide-react'
 import type { FilterType, SortType, Todo } from '../types/todo'
 import { sortTodos } from './sort'
 
@@ -32,6 +32,9 @@ export function selectTodos(todos: Todo[], params: ViewParams, sort: SortType): 
         break
       case 'all':
         filtered = todos.filter((t) => t.status !== 'done')
+        break
+      case 'doing':
+        filtered = todos.filter((t) => t.status === 'doing')
         break
       case 'important':
         filtered = todos.filter((t) => t.important && t.status !== 'done')
@@ -68,6 +71,7 @@ export const FILTERS: {
 }[] = [
   { key: 'today', label: '날짜', Icon: Calendar },
   { key: 'all', label: '전체', Icon: List },
+  { key: 'doing', label: '진행중', Icon: CircleDot },
   { key: 'important', label: '중요', Icon: Star },
   { key: 'completed', label: '완료', Icon: Archive },
   { key: 'tag', label: '태그', Icon: TagIcon },

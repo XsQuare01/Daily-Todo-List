@@ -11,7 +11,7 @@ function baseProps(over: Partial<React.ComponentProps<typeof DesktopView>> = {})
     { id: 'b', title: '보통 일', status: 'todo', important: false, createdAt: '2026-06-25' },
   ]
   return {
-    todos, counts: { pending: 2, important: 1, completed: 0 },
+    todos, counts: { pending: 2, doing: 0, important: 1, completed: 0 },
     activeFilter: 'all' as const, onChangeFilter: vi.fn(),
     selectedDate: '2026-06-25', onPrevDate: noop, onNextDate: noop, today: '2026-06-25',
     activeTag: null, onChangeTag: noop, allTags: [],
@@ -29,12 +29,17 @@ function baseProps(over: Partial<React.ComponentProps<typeof DesktopView>> = {})
 }
 
 describe('DesktopView', () => {
-  it('사이드바에 5개 보기를 모두 보여준다', () => {
+  it('사이드바에 6개 보기를 모두 보여준다', () => {
     render(<DesktopView {...baseProps()} />)
     const nav = within(screen.getByRole('navigation', { name: '보기' }))
-    for (const label of ['날짜', '전체', '중요', '완료', '태그']) {
+    for (const label of ['날짜', '전체', '진행중', '중요', '완료', '태그']) {
       expect(nav.getByRole('button', { name: new RegExp(label) })).toBeInTheDocument()
     }
+  })
+  it("사이드바에 '진행중' 보기와 배지를 보여준다", () => {
+    render(<DesktopView {...baseProps({ counts: { pending: 2, doing: 1, important: 1, completed: 0 } })} />)
+    const nav = within(screen.getByRole('navigation', { name: '보기' }))
+    expect(nav.getByRole('button', { name: /진행중/ })).toBeInTheDocument()
   })
   it('보기 클릭 시 onChangeFilter 호출', async () => {
     const onChangeFilter = vi.fn()
