@@ -130,7 +130,7 @@ export function TodoItem({
           aria-label={`상태: ${STATUS_LABEL[todo.status]}, 클릭하면 ${STATUS_LABEL[NEXT[todo.status]]}`}
           onClick={() => onSetStatus(todo.id, NEXT[todo.status])}
           className={cn(
-            'shrink-0 size-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-[color,background-color,border-color,transform] active:scale-[0.96]',
+            'shrink-0 size-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-[color,background-color,border-color,box-shadow,transform] active:scale-[0.96]',
             todo.status === 'done'
               ? 'bg-teal-500 border-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.3)]'
               : todo.status === 'doing'
@@ -319,6 +319,7 @@ export function TodoItem({
             {(['todo', 'doing', 'done'] as TodoStatus[]).map((s) => (
               <button
                 key={s}
+                aria-pressed={todo.status === s}
                 onClick={() => onSetStatus(todo.id, s)}
                 className={cn(
                   'px-2 py-1 rounded-md text-[11px] transition-colors',

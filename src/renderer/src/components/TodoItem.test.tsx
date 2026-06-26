@@ -50,13 +50,6 @@ describe('TodoItem', () => {
     expect(screen.getByText('테스트 할 일')).toBeInTheDocument()
   })
 
-  it('calls onSetStatus when status button clicked (todo → doing)', async () => {
-    const onSetStatus = vi.fn()
-    render(<TodoItem {...props({ todo: mk({ id: '1', status: 'todo' }), onSetStatus })} />)
-    await userEvent.click(screen.getByRole('button', { name: /상태/ }))
-    expect(onSetStatus).toHaveBeenCalledWith('1', 'doing')
-  })
-
   it('접힌 행 상태 버튼: todo→doing 순환', async () => {
     const onSetStatus = vi.fn()
     render(<TodoItem {...props({ todo: mk({ id: '1', status: 'todo' }), onSetStatus })} />)
