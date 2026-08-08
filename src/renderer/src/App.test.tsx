@@ -8,6 +8,7 @@ const mockSaveTodos = vi.fn()
 const mockGetNetworkDate = vi.fn()
 const mockOnTodosUpdated = vi.fn()
 const mockOnFocusAdd = vi.fn()
+const mockGetShortcuts = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -17,6 +18,11 @@ beforeEach(() => {
   mockGetNetworkDate.mockResolvedValue('2026-04-18')
   mockOnTodosUpdated.mockImplementation(() => () => {})
   mockOnFocusAdd.mockImplementation(() => () => {})
+  mockGetShortcuts.mockResolvedValue([
+    { action: 'openDesktop', accelerator: 'Control+Shift+M', active: true },
+    { action: 'quickAdd', accelerator: 'Control+Shift+N', active: true },
+    { action: 'toggleWidget', accelerator: 'Control+Shift+D', active: true },
+  ])
 
   Object.defineProperty(window, 'api', {
     value: {
@@ -27,6 +33,9 @@ beforeEach(() => {
       getNetworkDate: mockGetNetworkDate,
       onTodosUpdated: mockOnTodosUpdated,
       onFocusAdd: mockOnFocusAdd,
+      getShortcuts: mockGetShortcuts,
+      setShortcut: vi.fn(),
+      resetShortcuts: vi.fn(),
     },
     writable: true,
   })
@@ -36,7 +45,7 @@ describe('App popup mode', () => {
   it('팝업 도움말 버튼이 단축키를 보여준다', async () => {
     render(<App mode="popup" />)
     await userEvent.click(screen.getByRole('button', { name: '도움말' }))
-    expect(screen.getByText('Ctrl+Shift+N')).toBeInTheDocument()
+    expect(await screen.findByText('Ctrl+Shift+N')).toBeInTheDocument()
   })
 })
 

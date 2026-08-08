@@ -1,10 +1,25 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DesktopView } from './DesktopView'
 import type { Todo } from '../types/todo'
 
 const noop = () => {}
+
+// 도움말 패널이 열릴 때 단축키를 IPC로 조회한다.
+beforeEach(() => {
+  Object.defineProperty(window, 'api', {
+    value: {
+      getShortcuts: vi.fn().mockResolvedValue([
+        { action: 'openDesktop', accelerator: 'Control+Shift+M', active: true },
+      ]),
+      setShortcut: vi.fn(),
+      resetShortcuts: vi.fn(),
+    },
+    writable: true,
+  })
+})
+
 function baseProps(over: Partial<React.ComponentProps<typeof DesktopView>> = {}) {
   const todos: Todo[] = [
     { id: 'a', title: '중요한 일', status: 'todo', important: true, createdAt: '2026-06-25' },
@@ -51,7 +66,7 @@ describe('DesktopView', () => {
   it('? 버튼으로 도움말이 열린다', async () => {
     render(<DesktopView {...baseProps()} />)
     await userEvent.click(screen.getByRole('button', { name: '도움말' }))
-    expect(screen.getByText('Ctrl+Shift+M')).toBeInTheDocument()
+    expect(await screen.findByText('Ctrl+Shift+M')).toBeInTheDocument()
   })
   it('오늘/날짜 보기에서 날짜 이동이 보인다', () => {
     render(<DesktopView {...baseProps({ activeFilter: 'today' })} />)

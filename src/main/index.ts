@@ -16,8 +16,11 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerTodosIpc, getAllTags } from './todos-store'
 import { readSettings, updateSettings, type ExtraWidget, type WidgetBounds } from './settings-store'
+import { createShortcutRegistry, type ShortcutRegistry } from '../shared/shortcut-registry'
+import { normalizeConfig, type ShortcutAction } from '../shared/shortcuts'
 
 let tray: Tray | null = null
+let shortcuts: ShortcutRegistry | null = null
 let mainWindow: BrowserWindow | null = null
 let desktopWindow: BrowserWindow | null = null
 let widgetWindow: BrowserWindow | null = null
@@ -554,30 +557,51 @@ app.whenReady().then(() => {
   // Refresh tray menu after widget is created
   tray?.setContextMenu(buildTrayMenu())
 
-  // Global shortcuts — 사용자에게 보이는 안내는 src/renderer/src/lib/shortcuts.ts(SHORTCUTS)에 있다.
-  // 여기 가속기를 바꾸면 그 상수도 반드시 함께 수정할 것 (도움말이 어긋나지 않도록).
-  globalShortcut.register('Control+Shift+D', () => {
-    if (!widgetWindow) return
-    if (widgetWindow.isVisible()) {
-      widgetWindow.hide()
-    } else {
-      widgetWindow.show()
-    }
-    tray?.setContextMenu(buildTrayMenu())
+  // Global shortcuts — 가속기는 settings.json에 저장되고 도움말 패널에서 재지정한다.
+  // 기본값·라벨·검증은 src/shared/shortcuts.ts 한 곳에만 있다 (이중 관리 없음).
+  shortcuts = createShortcutRegistry(globalShortcut, {
+    toggleWidget: () => {
+      if (!widgetWindow) return
+      if (widgetWindow.isVisible()) {
+        widgetWindow.hide()
+      } else {
+        widgetWindow.show()
+      }
+      tray?.setContextMenu(buildTrayMenu())
+    },
+
+    quickAdd: () => {
+      if (!mainWindow) return
+      widgetWindow?.hide()
+      const { x, y } = getWindowPosition(360, 560)
+      mainWindow.setPosition(x, y)
+      mainWindow.show()
+      mainWindow.focus()
+      mainWindow.webContents.send('app:focus-add')
+    },
+
+    openDesktop: () => {
+      openDesktopWindow()
+    },
   })
 
-  globalShortcut.register('Control+Shift+N', () => {
-    if (!mainWindow) return
-    widgetWindow?.hide()
-    const { x, y } = getWindowPosition(360, 560)
-    mainWindow.setPosition(x, y)
-    mainWindow.show()
-    mainWindow.focus()
-    mainWindow.webContents.send('app:focus-add')
+  // 등록에 실패한 항목이 있어도 저장값은 그대로 두고 active=false로 렌더러에 알린다.
+  shortcuts.apply(normalizeConfig(readSettings().shortcuts))
+
+  ipcMain.handle('shortcuts:get', () => shortcuts?.getStates() ?? [])
+
+  ipcMain.handle('shortcuts:set', (_event, action: ShortcutAction, accelerator: string) => {
+    if (!shortcuts) return { ok: false, reason: '단축키를 사용할 수 없습니다', shortcuts: [] }
+    const result = shortcuts.set(action, accelerator)
+    if (result.ok) updateSettings({ shortcuts: shortcuts.getConfig() })
+    return { ok: result.ok, reason: result.reason, shortcuts: result.states }
   })
 
-  globalShortcut.register('Control+Shift+M', () => {
-    openDesktopWindow()
+  ipcMain.handle('shortcuts:reset', () => {
+    if (!shortcuts) return []
+    const states = shortcuts.reset()
+    updateSettings({ shortcuts: shortcuts.getConfig() })
+    return states
   })
 
   app.on('activate', function () {
