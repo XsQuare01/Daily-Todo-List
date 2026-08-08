@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { SetShortcutResult, WindowApi } from '../shared/window-api'
+import { SHORTCUT_CHANNELS, type SetShortcutResult, type WindowApi } from '../shared/window-api'
 import type { ShortcutAction, ShortcutState } from '../shared/shortcuts'
 
 const api: WindowApi = {
@@ -19,10 +19,10 @@ const api: WindowApi = {
     return () => ipcRenderer.removeListener('app:focus-add', listener)
   },
   openExternal: (url: string): void => ipcRenderer.send('link:open-external', url),
-  getShortcuts: (): Promise<ShortcutState[]> => ipcRenderer.invoke('shortcuts:get'),
+  getShortcuts: (): Promise<ShortcutState[]> => ipcRenderer.invoke(SHORTCUT_CHANNELS.get),
   setShortcut: (action: ShortcutAction, accelerator: string): Promise<SetShortcutResult> =>
-    ipcRenderer.invoke('shortcuts:set', action, accelerator),
-  resetShortcuts: (): Promise<ShortcutState[]> => ipcRenderer.invoke('shortcuts:reset'),
+    ipcRenderer.invoke(SHORTCUT_CHANNELS.set, action, accelerator),
+  resetShortcuts: (): Promise<SetShortcutResult> => ipcRenderer.invoke(SHORTCUT_CHANNELS.reset)
 }
 
 contextBridge.exposeInMainWorld('api', api)

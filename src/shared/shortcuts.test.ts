@@ -4,10 +4,11 @@ import {
   SHORTCUT_LABELS,
   SHORTCUT_ORDER,
   fromKeyboardEvent,
-  normalizeConfig,
-  toDisplay,
+  isShortcutAction,
+  normalizeShortcutConfig,
+  toDisplayAccelerator,
   validateAccelerator,
-  type KeyEventLike,
+  type KeyEventLike
 } from './shortcuts'
 
 function key(code: string, mods: Partial<KeyEventLike> = {}): KeyEventLike {
@@ -23,13 +24,38 @@ describe('상수', () => {
     expect(DEFAULT_SHORTCUTS).toEqual({
       toggleWidget: 'Control+Shift+D',
       quickAdd: 'Control+Shift+N',
-      openDesktop: 'Control+Shift+M',
+      openDesktop: 'Control+Shift+M'
     })
   })
 
   it('모든 액션에 라벨이 있다', () => {
     for (const action of SHORTCUT_ORDER) {
       expect(SHORTCUT_LABELS[action]).toBeTruthy()
+    }
+  })
+
+  it('기본값과 라벨의 키가 SHORTCUT_ORDER와 정확히 일치한다', () => {
+    const order = [...SHORTCUT_ORDER].sort()
+    expect(Object.keys(DEFAULT_SHORTCUTS).sort()).toEqual(order)
+    expect(Object.keys(SHORTCUT_LABELS).sort()).toEqual(order)
+  })
+
+  it('기본값끼리는 서로 겹치지 않는다', () => {
+    const values = Object.values(DEFAULT_SHORTCUTS)
+    expect(new Set(values).size).toBe(values.length)
+  })
+})
+
+describe('isShortcutAction', () => {
+  it('알려진 액션만 통과시킨다', () => {
+    for (const action of SHORTCUT_ORDER) {
+      expect(isShortcutAction(action)).toBe(true)
+    }
+  })
+
+  it('IPC로 들어올 수 있는 임의 값은 거부한다', () => {
+    for (const value of ['', 'toString', '__proto__', 'openDesktopApp', 42, null, undefined, {}]) {
+      expect(isShortcutAction(value)).toBe(false)
     }
   })
 })
@@ -45,7 +71,7 @@ describe('validateAccelerator', () => {
     'Control+F5',
     'Super+Shift+num5',
     'Control+/',
-    'Control+Shift+1',
+    'Control+Shift+1'
   ])('허용: %s', (accel) => {
     expect(validateAccelerator(accel)).toEqual({ ok: true })
   })
@@ -86,7 +112,7 @@ describe('validateAccelerator', () => {
       const result = validateAccelerator(accel)
       expect(result.ok).toBe(false)
       expect(result.ok === false && result.reason).toBe('지원하지 않는 키입니다')
-    },
+    }
   )
 
   it('알 수 없는 수정자는 거부한다', () => {
@@ -102,25 +128,25 @@ describe('validateAccelerator', () => {
   })
 })
 
-describe('toDisplay', () => {
+describe('toDisplayAccelerator', () => {
   it('Control을 Ctrl로 바꾼다', () => {
-    expect(toDisplay('Control+Shift+D')).toBe('Ctrl+Shift+D')
+    expect(toDisplayAccelerator('Control+Shift+D')).toBe('Ctrl+Shift+D')
   })
 
   it('Super를 Win으로 바꾼다', () => {
-    expect(toDisplay('Super+K')).toBe('Win+K')
+    expect(toDisplayAccelerator('Super+K')).toBe('Win+K')
   })
 
   it('바꿀 게 없으면 그대로 둔다', () => {
-    expect(toDisplay('Alt+Space')).toBe('Alt+Space')
-    expect(toDisplay('F9')).toBe('F9')
+    expect(toDisplayAccelerator('Alt+Space')).toBe('Alt+Space')
+    expect(toDisplayAccelerator('F9')).toBe('F9')
   })
 })
 
 describe('fromKeyboardEvent', () => {
   it('code 기반으로 변환한다 — 한글 입력 모드에서도 흔들리지 않는다', () => {
     expect(fromKeyboardEvent(key('KeyD', { ctrlKey: true, shiftKey: true }))).toBe(
-      'Control+Shift+D',
+      'Control+Shift+D'
     )
   })
 
@@ -133,7 +159,7 @@ describe('fromKeyboardEvent', () => {
 
   it('수정자 순서를 Control → Alt → Super → Shift로 정규화한다', () => {
     const accel = fromKeyboardEvent(
-      key('KeyT', { shiftKey: true, ctrlKey: true, metaKey: true, altKey: true }),
+      key('KeyT', { shiftKey: true, ctrlKey: true, metaKey: true, altKey: true })
     )
     expect(accel).toBe('Control+Alt+Super+Shift+T')
   })
@@ -151,40 +177,64 @@ describe('fromKeyboardEvent', () => {
   })
 })
 
-describe('normalizeConfig', () => {
+describe('normalizeShortcutConfig', () => {
   it('없거나 비어 있으면 기본값을 준다', () => {
-    expect(normalizeConfig(undefined)).toEqual(DEFAULT_SHORTCUTS)
-    expect(normalizeConfig(null)).toEqual(DEFAULT_SHORTCUTS)
-    expect(normalizeConfig({})).toEqual(DEFAULT_SHORTCUTS)
-    expect(normalizeConfig('nonsense')).toEqual(DEFAULT_SHORTCUTS)
+    expect(normalizeShortcutConfig(undefined)).toEqual(DEFAULT_SHORTCUTS)
+    expect(normalizeShortcutConfig(null)).toEqual(DEFAULT_SHORTCUTS)
+    expect(normalizeShortcutConfig({})).toEqual(DEFAULT_SHORTCUTS)
+    expect(normalizeShortcutConfig('nonsense')).toEqual(DEFAULT_SHORTCUTS)
   })
 
   it('일부만 저장돼 있으면 나머지를 기본값으로 채운다', () => {
-    expect(normalizeConfig({ quickAdd: 'Control+Alt+T' })).toEqual({
+    expect(normalizeShortcutConfig({ quickAdd: 'Control+Alt+T' })).toEqual({
       ...DEFAULT_SHORTCUTS,
-      quickAdd: 'Control+Alt+T',
+      quickAdd: 'Control+Alt+T'
     })
   })
 
   it('손으로 편집돼 유효하지 않은 값은 해당 항목만 기본값으로 되돌린다', () => {
-    expect(normalizeConfig({ quickAdd: 'Shift+D', openDesktop: 'F9' })).toEqual({
+    expect(normalizeShortcutConfig({ quickAdd: 'Shift+D', openDesktop: 'F9' })).toEqual({
       ...DEFAULT_SHORTCUTS,
-      openDesktop: 'F9',
+      openDesktop: 'F9'
     })
   })
 
   it('타입이 어긋난 값도 기본값으로 되돌린다', () => {
-    expect(normalizeConfig({ quickAdd: 42, toggleWidget: null })).toEqual(DEFAULT_SHORTCUTS)
+    expect(normalizeShortcutConfig({ quickAdd: 42, toggleWidget: null })).toEqual(DEFAULT_SHORTCUTS)
   })
 
   it('세 액션이 같은 조합으로 저장돼 있으면 뒤쪽 중복을 기본값으로 되돌린다', () => {
-    const result = normalizeConfig({
+    const result = normalizeShortcutConfig({
       openDesktop: 'Control+Alt+T',
       quickAdd: 'Control+Alt+T',
-      toggleWidget: 'Control+Shift+D',
+      toggleWidget: 'Control+Shift+D'
     })
     expect(result.openDesktop).toBe('Control+Alt+T')
     expect(result.quickAdd).toBe(DEFAULT_SHORTCUTS.quickAdd)
     expect(result.toggleWidget).toBe('Control+Shift+D')
+  })
+
+  // 19-1: 저장값이 다른 액션의 기본값을 선점한 경우, 그 기본값으로 폴백하면 중복이 생겼다.
+  it('저장값이 다른 액션의 기본값을 쓰고 있으면 폴백이 그 값을 다시 고르지 않는다', () => {
+    const result = normalizeShortcutConfig({ openDesktop: DEFAULT_SHORTCUTS.toggleWidget })
+
+    expect(result.openDesktop).toBe(DEFAULT_SHORTCUTS.toggleWidget)
+    expect(new Set(Object.values(result)).size).toBe(SHORTCUT_ORDER.length)
+  })
+
+  it.each([
+    [{ openDesktop: 'Control+Shift+D' }],
+    [{ openDesktop: 'Control+Shift+D', quickAdd: 'Control+Shift+M' }],
+    [{ toggleWidget: 'Control+Shift+M', quickAdd: 'Control+Shift+D' }],
+    [{ openDesktop: 'Control+Shift+N', quickAdd: 'Control+Shift+N' }],
+    [{ quickAdd: 'Shift+D', toggleWidget: 'Control+Shift+M' }]
+  ])('어떤 조합이 저장돼 있어도 중복 없는 설정을 반환한다: %j', (stored) => {
+    const values = Object.values(normalizeShortcutConfig(stored))
+
+    expect(values).toHaveLength(SHORTCUT_ORDER.length)
+    expect(new Set(values).size).toBe(SHORTCUT_ORDER.length)
+    for (const accelerator of values) {
+      expect(validateAccelerator(accelerator)).toEqual({ ok: true })
+    }
   })
 })

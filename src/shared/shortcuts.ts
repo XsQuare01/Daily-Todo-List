@@ -1,23 +1,30 @@
 // 전역 단축키의 단일 출처. 메인(등록)·프리로드(브리지)·렌더러(표시) 모두 여기를 본다.
 // electron에 의존하지 않으므로 세 프로세스 어디서든 import할 수 있고 테스트도 그대로 돈다.
 
-export type ShortcutAction = 'toggleWidget' | 'quickAdd' | 'openDesktop'
+/**
+ * 액션 목록이자 도움말 표시 순서. 액션 정의의 단일 출처다.
+ * ShortcutAction을 여기서 파생시켜, 액션을 추가하고 이 배열에 넣지 않으면
+ * 각 Record가 타입 오류를 낸다 — 등록·표시에서 조용히 빠지는 일이 없다.
+ */
+export const SHORTCUT_ORDER = ['openDesktop', 'quickAdd', 'toggleWidget'] as const
+
+export type ShortcutAction = (typeof SHORTCUT_ORDER)[number]
 
 export type ShortcutConfig = Record<ShortcutAction, string>
 
-/** 도움말 패널 표시 순서. 기존 SHORTCUTS 배열 순서를 그대로 옮긴 것. */
-export const SHORTCUT_ORDER: readonly ShortcutAction[] = ['openDesktop', 'quickAdd', 'toggleWidget']
+/** 등록 실패를 사용자에게 알리는 문구. 레지스트리 응답과 UI 폴백이 같은 값을 쓴다. */
+export const SHORTCUT_UNAVAILABLE_MESSAGE = '다른 앱이 사용 중입니다'
 
 export const DEFAULT_SHORTCUTS: ShortcutConfig = {
   toggleWidget: 'Control+Shift+D',
   quickAdd: 'Control+Shift+N',
-  openDesktop: 'Control+Shift+M',
+  openDesktop: 'Control+Shift+M'
 }
 
 export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   openDesktop: '데스크톱 화면 열기',
   quickAdd: '빠른 추가 (팝업)',
-  toggleWidget: '위젯 표시 / 숨김',
+  toggleWidget: '위젯 표시 / 숨김'
 }
 
 export type Validation = { ok: true } | { ok: false; reason: string }
@@ -37,6 +44,17 @@ export interface ShortcutState {
   active: boolean
 }
 
+/**
+ * 단축키 변경 결과. 레지스트리·IPC·렌더러가 모두 이 한 가지 모양을 쓴다.
+ * 성공이든 롤백이든 갱신된 전체 상태를 함께 실어 왕복 한 번으로 UI를 맞춘다.
+ */
+export interface SetShortcutResult {
+  ok: boolean
+  /** 실패 사유. 사용자에게 그대로 보여줄 수 있는 문장. */
+  reason?: string
+  shortcuts: ShortcutState[]
+}
+
 const MODIFIERS = ['Control', 'Alt', 'Super', 'Shift'] as const
 type Modifier = (typeof MODIFIERS)[number]
 
@@ -53,7 +71,7 @@ const MODIFIER_CODES = new Set([
   'AltLeft',
   'AltRight',
   'MetaLeft',
-  'MetaRight',
+  'MetaRight'
 ])
 
 const CODE_TO_KEY: Record<string, string> = {
@@ -89,7 +107,7 @@ const CODE_TO_KEY: Record<string, string> = {
   NumpadAdd: 'numadd',
   NumpadSubtract: 'numsub',
   NumpadDivide: 'numdiv',
-  NumpadMultiply: 'nummult',
+  NumpadMultiply: 'nummult'
 }
 
 /** Electron 가속기가 아는 이름 있는 키. */
@@ -119,7 +137,7 @@ const NAMED_KEYS = new Set([
   'numadd',
   'numsub',
   'numdiv',
-  'nummult',
+  'nummult'
 ])
 
 const PUNCTUATION = new Set(`-=[]\\;',./\`~!@#$%^&*()_+{}|:"<>?`.split(''))
@@ -164,8 +182,13 @@ export function validateAccelerator(accelerator: string): Validation {
   return { ok: true }
 }
 
+/** 임의의 문자열이 알려진 액션인지 확인한다. IPC 경계에서 payload를 신뢰하지 않기 위해 쓴다. */
+export function isShortcutAction(value: unknown): value is ShortcutAction {
+  return typeof value === 'string' && (SHORTCUT_ORDER as readonly string[]).includes(value)
+}
+
 /** 'Control+Shift+D' → 'Ctrl+Shift+D'. 저장은 Electron 표기, 표시는 Windows 표기. */
-export function toDisplay(accelerator: string): string {
+export function toDisplayAccelerator(accelerator: string): string {
   return accelerator
     .split('+')
     .map((part) => (part === 'Control' ? 'Ctrl' : part === 'Super' ? 'Win' : part))
@@ -204,23 +227,38 @@ export function fromKeyboardEvent(event: KeyEventLike): string | null {
 }
 
 /**
- * settings.json에서 읽은 값을 온전한 설정으로 만든다.
- * 누락·타입 오류·문법 오류·항목 간 중복은 모두 해당 항목만 기본값으로 되돌린다.
+ * settings.json에서 읽은 값을 온전한 설정으로 만든다. 반환값에는 중복이 없다 —
+ * 중복이 남으면 시작 시 뒤쪽 액션의 등록이 조용히 실패한다.
  * 기존 사용자에게는 필드가 아예 없으므로 별도 마이그레이션이 필요 없다.
  */
-export function normalizeConfig(raw: unknown): ShortcutConfig {
+export function normalizeShortcutConfig(raw: unknown): ShortcutConfig {
   const stored = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   const result = {} as ShortcutConfig
   const taken = new Set<string>()
+  const unresolved: ShortcutAction[] = []
 
+  // 1) 저장된 값 중 문법이 유효하고 서로 겹치지 않는 것만 먼저 확정한다.
   for (const action of SHORTCUT_ORDER) {
     const candidate = stored[action]
-    const usable =
+    if (
       typeof candidate === 'string' &&
       validateAccelerator(candidate).ok &&
       !taken.has(candidate)
+    ) {
+      result[action] = candidate
+      taken.add(candidate)
+    } else {
+      unresolved.push(action)
+    }
+  }
 
-    const accelerator = usable ? (candidate as string) : DEFAULT_SHORTCUTS[action]
+  // 2) 남은 액션은 기본값으로 채우되, 저장값이 그 기본값을 이미 선점했다면
+  //    아직 비어 있는 다른 기본값을 준다. 어떤 기본값을 막고 있는 저장값의 주인은
+  //    1)에서 이미 확정됐으므로, 남은 액션 수만큼의 빈 기본값이 항상 존재한다.
+  const defaults = SHORTCUT_ORDER.map((action) => DEFAULT_SHORTCUTS[action])
+  for (const action of unresolved) {
+    const own = DEFAULT_SHORTCUTS[action]
+    const accelerator = taken.has(own) ? (defaults.find((d) => !taken.has(d)) ?? own) : own
     result[action] = accelerator
     taken.add(accelerator)
   }

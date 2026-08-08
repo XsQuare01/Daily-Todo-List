@@ -25,7 +25,7 @@ function createFakeGlobalShortcut(occupied: string[] = []): GlobalShortcutLike &
     unregister(accelerator) {
       calls.push(`unregister:${accelerator}`)
       registered.delete(accelerator)
-    },
+    }
   }
 }
 
@@ -33,7 +33,7 @@ function createHandlers(): Record<ShortcutAction, Mock<() => void>> {
   return {
     toggleWidget: vi.fn<() => void>(),
     quickAdd: vi.fn<() => void>(),
-    openDesktop: vi.fn<() => void>(),
+    openDesktop: vi.fn<() => void>()
   }
 }
 
@@ -46,7 +46,7 @@ describe('apply', () => {
 
     expect(states.every((s) => s.active)).toBe(true)
     expect([...gs.registered.keys()].sort()).toEqual(
-      ['Control+Shift+D', 'Control+Shift+M', 'Control+Shift+N'].sort(),
+      ['Control+Shift+D', 'Control+Shift+M', 'Control+Shift+N'].sort()
     )
   })
 
@@ -196,7 +196,7 @@ describe('set — 거부와 롤백', () => {
     expect(gs.calls).toEqual([
       'unregister:Control+Shift+N',
       'register:Control+Alt+P',
-      'register:Control+Shift+N',
+      'register:Control+Shift+N'
     ])
     expect(registry.getConfig().quickAdd).toBe('Control+Shift+N')
     expect(gs.registered.has('Control+Shift+N')).toBe(true)
@@ -209,7 +209,7 @@ describe('set — 거부와 롤백', () => {
     gs.occupy('Control+Shift+N') // 되돌리려는 사이 다른 앱이 채감
 
     const result = registry.set('quickAdd', 'Control+Alt+P')
-    const quickAdd = result.states.find((s) => s.action === 'quickAdd')
+    const quickAdd = result.shortcuts.find((s) => s.action === 'quickAdd')
 
     expect(result.ok).toBe(false)
     expect(quickAdd).toMatchObject({ accelerator: 'Control+Shift+N', active: false })
@@ -222,7 +222,7 @@ describe('set — 거부와 롤백', () => {
 
     const result = registry.set('quickAdd', 'Control+Alt+P')
 
-    expect(result.states.map((s) => s.action)).toEqual([...SHORTCUT_ORDER])
+    expect(result.shortcuts.map((s) => s.action)).toEqual([...SHORTCUT_ORDER])
   })
 })
 
@@ -239,5 +239,59 @@ describe('reset', () => {
     expect(states.every((s) => s.active)).toBe(true)
     expect(gs.registered.has('Control+Alt+T')).toBe(false)
     expect(gs.registered.has('Control+Shift+N')).toBe(true)
+  })
+
+  // 17-8: 전체 해제 후 재등록은 그 사이 다른 앱이 조합을 선점할 창을 만든다.
+  it('이미 기본값이고 살아 있으면 해제도 재등록도 하지 않는다', () => {
+    const gs = createFakeGlobalShortcut()
+    const registry = createShortcutRegistry(gs, createHandlers())
+    registry.apply(DEFAULT_SHORTCUTS)
+    gs.calls.length = 0
+
+    registry.reset()
+
+    expect(gs.calls).toEqual([])
+  })
+
+  it('바뀐 항목만 건드리고 나머지는 등록된 채로 둔다', () => {
+    const gs = createFakeGlobalShortcut()
+    const registry = createShortcutRegistry(gs, createHandlers())
+    registry.apply(DEFAULT_SHORTCUTS)
+    registry.set('quickAdd', 'Control+Alt+T')
+    gs.calls.length = 0
+
+    registry.reset()
+
+    expect(gs.calls).toEqual(['unregister:Control+Alt+T', 'register:Control+Shift+N'])
+  })
+
+  it('두 액션이 서로의 기본값을 들고 있어도 되돌릴 수 있다', () => {
+    const gs = createFakeGlobalShortcut()
+    const registry = createShortcutRegistry(gs, createHandlers())
+    registry.apply({
+      openDesktop: DEFAULT_SHORTCUTS.toggleWidget,
+      toggleWidget: DEFAULT_SHORTCUTS.openDesktop,
+      quickAdd: DEFAULT_SHORTCUTS.quickAdd
+    })
+
+    const states = registry.reset()
+
+    expect(registry.getConfig()).toEqual(DEFAULT_SHORTCUTS)
+    expect(states.every((s) => s.active)).toBe(true)
+  })
+
+  it('기본값을 다른 앱이 선점했으면 기본값을 유지한 채 active=false로 남긴다', () => {
+    const gs = createFakeGlobalShortcut()
+    const registry = createShortcutRegistry(gs, createHandlers())
+    registry.apply(DEFAULT_SHORTCUTS)
+    registry.set('quickAdd', 'Control+Alt+T')
+    gs.occupy(DEFAULT_SHORTCUTS.quickAdd)
+
+    const states = registry.reset()
+    const quickAdd = states.find((s) => s.action === 'quickAdd')
+
+    // "기본값 복원"을 눌렀으므로 이전 사용자 값으로 되돌리지 않는다.
+    expect(quickAdd).toMatchObject({ accelerator: DEFAULT_SHORTCUTS.quickAdd, active: false })
+    expect(registry.getConfig().quickAdd).toBe(DEFAULT_SHORTCUTS.quickAdd)
   })
 })

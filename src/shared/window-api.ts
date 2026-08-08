@@ -1,12 +1,16 @@
-import type { ShortcutAction, ShortcutState } from './shortcuts'
+import type { SetShortcutResult, ShortcutAction, ShortcutState } from './shortcuts'
 
-export interface SetShortcutResult {
-  ok: boolean
-  /** 실패 사유. 사용자에게 그대로 보여줄 수 있는 문장. */
-  reason?: string
-  /** 성공이든 롤백이든 갱신된 전체 상태. */
-  shortcuts: ShortcutState[]
-}
+/**
+ * 단축키 IPC 채널의 단일 출처. main의 등록부와 preload의 호출부가 같은 값을 참조한다.
+ * 문자열을 양쪽에 따로 적으면 한쪽만 바꿔도 typecheck는 통과하고 호출 시점에 끊긴다.
+ */
+export const SHORTCUT_CHANNELS = {
+  get: 'shortcuts:get',
+  set: 'shortcuts:set',
+  reset: 'shortcuts:reset'
+} as const
+
+export type { SetShortcutResult }
 
 export interface WindowApi {
   getTodos: () => Promise<string>
@@ -19,5 +23,5 @@ export interface WindowApi {
   openExternal: (url: string) => void
   getShortcuts: () => Promise<ShortcutState[]>
   setShortcut: (action: ShortcutAction, accelerator: string) => Promise<SetShortcutResult>
-  resetShortcuts: () => Promise<ShortcutState[]>
+  resetShortcuts: () => Promise<SetShortcutResult>
 }

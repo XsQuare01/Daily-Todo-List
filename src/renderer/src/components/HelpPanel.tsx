@@ -1,13 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React from 'react'
 import { X } from 'lucide-react'
 import { TRAY_TIPS } from '../lib/shortcuts'
+import { useShortcutEditor } from '../hooks/useShortcutEditor'
 import {
   SHORTCUT_LABELS,
-  fromKeyboardEvent,
-  toDisplay,
-  validateAccelerator,
-  type ShortcutAction,
-  type ShortcutState,
+  SHORTCUT_UNAVAILABLE_MESSAGE,
+  toDisplayAccelerator,
+  type ShortcutState
 } from '../../../shared/shortcuts'
 
 interface HelpPanelProps {
@@ -15,85 +14,60 @@ interface HelpPanelProps {
   onClose: () => void
 }
 
-interface Feedback {
-  action: ShortcutAction
-  text: string
+interface ShortcutRowProps {
+  state: ShortcutState
+  capturing: boolean
+  note: string | null
+  onStartCapture: () => void
 }
 
 const KBD_BASE =
   'rounded-md border px-2 py-1 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400'
 
-export function HelpPanel({ open, onClose }: HelpPanelProps): React.JSX.Element | null {
-  const [shortcuts, setShortcuts] = useState<ShortcutState[] | null>(null)
-  const [capturing, setCapturing] = useState<ShortcutAction | null>(null)
-  const [feedback, setFeedback] = useState<Feedback | null>(null)
+const KBD_CAPTURING =
+  'animate-pulse motion-reduce:animate-none border-sky-400/55 bg-sky-400/10 text-sky-200'
+const KBD_ACTIVE =
+  'border-white/[0.14] bg-white/[0.04] text-zinc-200 hover:border-white/[0.26] hover:bg-white/[0.09]'
+const KBD_INACTIVE = 'border-amber-400/45 bg-amber-400/10 text-amber-400'
 
-  // 패널이 닫히면 캡처 상태를 버린다 — 다음에 열었을 때 "키를 누르세요…"가 남아 있으면 안 된다.
-  const [wasOpen, setWasOpen] = useState(open)
-  if (wasOpen !== open) {
-    setWasOpen(open)
-    setCapturing(null)
-    setFeedback(null)
-  }
+function ShortcutRow({
+  state,
+  capturing,
+  note,
+  onStartCapture
+}: ShortcutRowProps): React.JSX.Element {
+  const label = SHORTCUT_LABELS[state.action]
+  const accelerator = toDisplayAccelerator(state.accelerator)
+  const message = note ?? (state.active ? null : SHORTCUT_UNAVAILABLE_MESSAGE)
 
-  // 패널을 열 때마다 조회한다 — 다른 창에서 바꾼 값이 있어도 이때 맞춰진다.
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    void window.api.getShortcuts().then((states) => {
-      if (!cancelled) setShortcuts(states)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [open])
-
-  const capture = useCallback(
-    async (event: KeyboardEvent): Promise<void> => {
-      if (!capturing) return
-      event.preventDefault()
-      event.stopPropagation()
-
-      if (event.code === 'Escape') {
-        setCapturing(null)
-        setFeedback(null)
-        return
-      }
-
-      // 수정자만 눌린 상태 — 조합이 완성될 때까지 계속 기다린다.
-      const accelerator = fromKeyboardEvent(event)
-      if (!accelerator) return
-
-      const validation = validateAccelerator(accelerator)
-      if (!validation.ok) {
-        // 캡처를 유지해 곧바로 다시 누를 수 있게 한다.
-        setFeedback({ action: capturing, text: validation.reason })
-        return
-      }
-
-      const action = capturing
-      setCapturing(null)
-      const result = await window.api.setShortcut(action, accelerator)
-      setShortcuts(result.shortcuts)
-      setFeedback(result.ok ? null : { action, text: result.reason ?? '변경하지 못했습니다' })
-    },
-    [capturing],
+  return (
+    <div className="space-y-0.5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-zinc-300">{label}</span>
+        <button
+          onClick={onStartCapture}
+          aria-label={
+            capturing
+              ? `${label} — 새 단축키를 누르세요. Esc로 취소`
+              : `${label} 단축키 변경 — 현재 ${accelerator}`
+          }
+          className={`${KBD_BASE} ${capturing ? KBD_CAPTURING : state.active ? KBD_ACTIVE : KBD_INACTIVE}`}
+        >
+          {capturing ? '키를 누르세요…' : `${accelerator}${state.active ? '' : ' ⚠'}`}
+        </button>
+      </div>
+      {message && (
+        <p role="status" className="text-right text-[11px] leading-4 text-amber-400">
+          {message}
+        </p>
+      )}
+    </div>
   )
+}
 
-  useEffect(() => {
-    if (!capturing) return
-    const listener = (event: KeyboardEvent): void => {
-      void capture(event)
-    }
-    window.addEventListener('keydown', listener, true)
-    return () => window.removeEventListener('keydown', listener, true)
-  }, [capturing, capture])
-
-  const handleReset = useCallback(async (): Promise<void> => {
-    setCapturing(null)
-    setFeedback(null)
-    setShortcuts(await window.api.resetShortcuts())
-  }, [])
+export function HelpPanel({ open, onClose }: HelpPanelProps): React.JSX.Element | null {
+  const { shortcuts, capturing, feedback, error, startCapture, resetToDefaults } =
+    useShortcutEditor(open)
 
   if (!open) return null
 
@@ -118,45 +92,22 @@ export function HelpPanel({ open, onClose }: HelpPanelProps): React.JSX.Element 
         </div>
 
         <div className="mt-4 space-y-2">
-          {(shortcuts ?? []).map((s) => {
-            const isCapturing = capturing === s.action
-            const note = feedback?.action === s.action ? feedback.text : null
-            return (
-              <div key={s.action} className="space-y-0.5">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-zinc-300">{SHORTCUT_LABELS[s.action]}</span>
-                  <button
-                    onClick={() => {
-                      setFeedback(null)
-                      setCapturing(s.action)
-                    }}
-                    aria-label={
-                      isCapturing
-                        ? `${SHORTCUT_LABELS[s.action]} — 새 단축키를 누르세요. Esc로 취소`
-                        : `${SHORTCUT_LABELS[s.action]} 단축키 변경 — 현재 ${toDisplay(s.accelerator)}`
-                    }
-                    className={
-                      isCapturing
-                        ? `${KBD_BASE} animate-pulse border-sky-400/55 bg-sky-400/10 text-sky-200`
-                        : s.active
-                          ? `${KBD_BASE} border-white/[0.14] bg-white/[0.04] text-zinc-200 hover:border-white/[0.26] hover:bg-white/[0.09]`
-                          : `${KBD_BASE} border-amber-400/45 bg-amber-400/10 text-amber-400`
-                    }
-                  >
-                    {isCapturing
-                      ? '키를 누르세요…'
-                      : `${toDisplay(s.accelerator)}${s.active ? '' : ' ⚠'}`}
-                  </button>
-                </div>
-                {(note || !s.active) && (
-                  <p role="status" className="text-right text-[11px] leading-4 text-amber-400">
-                    {note ?? '다른 앱이 사용 중입니다'}
-                  </p>
-                )}
-              </div>
-            )
-          })}
+          {(shortcuts ?? []).map((state) => (
+            <ShortcutRow
+              key={state.action}
+              state={state}
+              capturing={capturing === state.action}
+              note={feedback?.action === state.action ? feedback.text : null}
+              onStartCapture={() => startCapture(state.action)}
+            />
+          ))}
         </div>
+
+        {error && (
+          <p role="alert" className="mt-2.5 text-[11px] leading-4 text-amber-400">
+            {error}
+          </p>
+        )}
 
         {capturing && (
           <p className="mt-2.5 text-[11px] leading-4 text-zinc-500">
@@ -166,7 +117,7 @@ export function HelpPanel({ open, onClose }: HelpPanelProps): React.JSX.Element 
 
         <div className="mt-3 flex justify-end">
           <button
-            onClick={() => void handleReset()}
+            onClick={resetToDefaults}
             className="rounded-md px-2 py-1 text-[12px] text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
           >
             기본값 복원

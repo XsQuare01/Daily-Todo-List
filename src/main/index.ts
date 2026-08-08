@@ -7,7 +7,7 @@ import {
   Menu,
   nativeImage,
   screen,
-  globalShortcut,
+  globalShortcut
 } from 'electron'
 import { get as httpsGet } from 'https'
 import { randomUUID } from 'crypto'
@@ -17,7 +17,13 @@ import icon from '../../resources/icon.png?asset'
 import { registerTodosIpc, getAllTags } from './todos-store'
 import { readSettings, updateSettings, type ExtraWidget, type WidgetBounds } from './settings-store'
 import { createShortcutRegistry, type ShortcutRegistry } from '../shared/shortcut-registry'
-import { normalizeConfig, type ShortcutAction } from '../shared/shortcuts'
+import {
+  isShortcutAction,
+  normalizeShortcutConfig,
+  type SetShortcutResult,
+  type ShortcutState
+} from '../shared/shortcuts'
+import { SHORTCUT_CHANNELS } from '../shared/window-api'
 
 let tray: Tray | null = null
 let shortcuts: ShortcutRegistry | null = null
@@ -41,7 +47,7 @@ function buildTrayMenu(): Menu {
     tags.length > 0
       ? tags.map((tag) => ({
           label: `#${tag}`,
-          click: () => spawnExtraWidgetForTag(tag),
+          click: () => spawnExtraWidgetForTag(tag)
         }))
       : [{ label: '(태그 없음)', enabled: false }]
 
@@ -52,7 +58,7 @@ function buildTrayMenu(): Menu {
         label: `#${cfg?.tag ?? '?'} 닫기`,
         click: () => {
           if (!win.isDestroyed()) removeExtraWidget(id)
-        },
+        }
       }
     }
   )
@@ -63,13 +69,13 @@ function buildTrayMenu(): Menu {
       click: () => {
         mainWindow?.show()
         mainWindow?.focus()
-      },
+      }
     },
     {
       label: '데스크톱 앱 열기',
       click: () => {
         openDesktopWindow()
-      },
+      }
     },
     { type: 'separator' },
     {
@@ -82,11 +88,11 @@ function buildTrayMenu(): Menu {
         } else {
           widgetWindow?.hide()
         }
-      },
+      }
     },
     {
       label: '태그 위젯 추가',
-      submenu: tagSubmenu,
+      submenu: tagSubmenu
     },
     {
       label: '위젯 클릭 통과',
@@ -95,14 +101,9 @@ function buildTrayMenu(): Menu {
       click: (item) => {
         updateSettings({ clickThrough: item.checked })
         applyClickThrough(item.checked)
-      },
+      }
     },
-    ...(openExtras.length > 0
-      ? [
-          { type: 'separator' as const },
-          ...openExtras,
-        ]
-      : []),
+    ...(openExtras.length > 0 ? [{ type: 'separator' as const }, ...openExtras] : []),
     { type: 'separator' },
     {
       label: '시작 시 자동 실행',
@@ -110,13 +111,13 @@ function buildTrayMenu(): Menu {
       checked: app.getLoginItemSettings().openAtLogin,
       click: (item) => {
         app.setLoginItemSettings({ openAtLogin: item.checked })
-      },
+      }
     },
     { type: 'separator' },
     {
       label: '종료',
-      click: () => app.quit(),
-    },
+      click: () => app.quit()
+    }
   ])
 }
 
@@ -161,8 +162,8 @@ function createWindow(): void {
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-    },
+      sandbox: false
+    }
   })
 
   mainWindow.on('ready-to-show', () => {
@@ -283,8 +284,8 @@ function createDesktopWindow(): void {
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-    },
+      sandbox: false
+    }
   })
 
   desktopWindow.on('close', (e) => {
@@ -300,7 +301,7 @@ function createDesktopWindow(): void {
     desktopWindow.loadURL(process.env['ELECTRON_RENDERER_URL'] + '?mode=desktop')
   } else {
     desktopWindow.loadFile(join(__dirname, '../renderer/index.html'), {
-      query: { mode: 'desktop' },
+      query: { mode: 'desktop' }
     })
   }
 }
@@ -338,7 +339,7 @@ function createWidgetWindow(): void {
   const fallback = {
     x: wx + sw - WIDGET_DEFAULT.width - 16,
     y: wy + sh - WIDGET_DEFAULT.height - 80,
-    ...WIDGET_DEFAULT,
+    ...WIDGET_DEFAULT
   }
   const bounds = clampWidgetBoundsToDisplay(saved ?? fallback)
 
@@ -361,8 +362,8 @@ function createWidgetWindow(): void {
     show: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-    },
+      sandbox: false
+    }
   })
 
   // Snap to screen edges on move-end, then persist
@@ -383,7 +384,7 @@ function createWidgetWindow(): void {
     widgetWindow.loadURL(process.env['ELECTRON_RENDERER_URL'] + '?mode=widget')
   } else {
     widgetWindow.loadFile(join(__dirname, '../renderer/index.html'), {
-      query: { mode: 'widget' },
+      query: { mode: 'widget' }
     })
   }
 }
@@ -418,7 +419,7 @@ function removeExtraWidget(id: string): void {
   extraWidgets.delete(id)
   const current = readSettings()
   updateSettings({
-    extraWidgets: (current.extraWidgets ?? []).filter((w) => w.id !== id),
+    extraWidgets: (current.extraWidgets ?? []).filter((w) => w.id !== id)
   })
   tray?.setContextMenu(buildTrayMenu())
 }
@@ -445,8 +446,8 @@ function createExtraWidget(cfg: ExtraWidget): void {
     show: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-    },
+      sandbox: false
+    }
   })
 
   win.on('moved', () => persistExtraWidget(cfg.id))
@@ -462,7 +463,7 @@ function createExtraWidget(cfg: ExtraWidget): void {
     )
   } else {
     win.loadFile(join(__dirname, '../renderer/index.html'), {
-      query: { mode: 'widget', tag: cfg.tag },
+      query: { mode: 'widget', tag: cfg.tag }
     })
   }
 
@@ -477,7 +478,7 @@ function spawnExtraWidgetForTag(tag: string): void {
     x: area.x + area.width - WIDGET_DEFAULT.width - 48 - offset,
     y: area.y + 80 + offset,
     width: WIDGET_DEFAULT.width,
-    height: WIDGET_DEFAULT.height,
+    height: WIDGET_DEFAULT.height
   }
   const cfg: ExtraWidget = { id: randomUUID(), tag, bounds }
   const current = readSettings()
@@ -534,7 +535,9 @@ app.whenReady().then(() => {
       const body = await nodeGet('https://worldtimeapi.org/api/timezone/Asia/Seoul')
       const data = JSON.parse(body) as { datetime: string }
       return data.datetime.slice(0, 10)
-    } catch { /* try fallback */ }
+    } catch {
+      /* try fallback */
+    }
 
     try {
       const body = await nodeGet('https://timeapi.io/api/time/current/zone?timeZone=Asia/Seoul')
@@ -542,7 +545,9 @@ app.whenReady().then(() => {
       const m = String(data.month).padStart(2, '0')
       const d = String(data.day).padStart(2, '0')
       return `${data.year}-${m}-${d}`
-    } catch { /* fall through */ }
+    } catch {
+      /* fall through */
+    }
 
     return null
   })
@@ -582,26 +587,66 @@ app.whenReady().then(() => {
 
     openDesktop: () => {
       openDesktopWindow()
-    },
+    }
   })
 
   // 등록에 실패한 항목이 있어도 저장값은 그대로 두고 active=false로 렌더러에 알린다.
-  shortcuts.apply(normalizeConfig(readSettings().shortcuts))
+  shortcuts.apply(normalizeShortcutConfig(readSettings().shortcuts))
 
-  ipcMain.handle('shortcuts:get', () => shortcuts?.getStates() ?? [])
+  /**
+   * 디스크에 남기지 못했으면 런타임 등록도 되돌린다. 등록만 바뀌고 저장이 실패하면
+   * 지금 동작하는 단축키와 재시작 후의 단축키가 달라진다.
+   */
+  function persistShortcuts(
+    registry: ShortcutRegistry,
+    previous: ReturnType<ShortcutRegistry['getConfig']>
+  ): string | null {
+    try {
+      if (updateSettings({ shortcuts: registry.getConfig() }) !== null) return null
+    } catch (error) {
+      console.error('[shortcuts] 설정 저장 실패', error)
+      registry.apply(previous)
+      return '설정을 저장하지 못했습니다'
+    }
+    registry.apply(previous)
+    return '설정 파일을 읽을 수 없어 저장하지 못했습니다'
+  }
 
-  ipcMain.handle('shortcuts:set', (_event, action: ShortcutAction, accelerator: string) => {
+  ipcMain.handle(SHORTCUT_CHANNELS.get, (): ShortcutState[] => shortcuts?.getStates() ?? [])
+
+  ipcMain.handle(
+    SHORTCUT_CHANNELS.set,
+    (_event, action: unknown, accelerator: unknown): SetShortcutResult => {
+      if (!shortcuts) return { ok: false, reason: '단축키를 사용할 수 없습니다', shortcuts: [] }
+
+      // IPC payload는 런타임에 타입이 보장되지 않는다. registry의 인덱스로 쓰기 전에 검증한다.
+      if (!isShortcutAction(action) || typeof accelerator !== 'string') {
+        return {
+          ok: false,
+          reason: '알 수 없는 단축키 요청입니다',
+          shortcuts: shortcuts.getStates()
+        }
+      }
+
+      const previous = shortcuts.getConfig()
+      const result = shortcuts.set(action, accelerator)
+      if (!result.ok) return result
+
+      const failure = persistShortcuts(shortcuts, previous)
+      if (failure) return { ok: false, reason: failure, shortcuts: shortcuts.getStates() }
+      return result
+    }
+  )
+
+  ipcMain.handle(SHORTCUT_CHANNELS.reset, (): SetShortcutResult => {
     if (!shortcuts) return { ok: false, reason: '단축키를 사용할 수 없습니다', shortcuts: [] }
-    const result = shortcuts.set(action, accelerator)
-    if (result.ok) updateSettings({ shortcuts: shortcuts.getConfig() })
-    return { ok: result.ok, reason: result.reason, shortcuts: result.states }
-  })
 
-  ipcMain.handle('shortcuts:reset', () => {
-    if (!shortcuts) return []
+    const previous = shortcuts.getConfig()
     const states = shortcuts.reset()
-    updateSettings({ shortcuts: shortcuts.getConfig() })
-    return states
+
+    const failure = persistShortcuts(shortcuts, previous)
+    if (failure) return { ok: false, reason: failure, shortcuts: shortcuts.getStates() }
+    return { ok: true, shortcuts: states }
   })
 
   app.on('activate', function () {
